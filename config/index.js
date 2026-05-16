@@ -77,21 +77,43 @@ const config = {
     }
   },
   h5: {
-    publicPath: '/',
+    // Capacitor 把 dist/ 内容放进 Android assets，必须用相对路径
+    publicPath: './',
     staticDirectory: 'static',
+    // 使用 hash 路由，避免 WebView file://-style 下 history 路由 404
+    router: {
+      mode: 'hash'
+    },
+    // 关闭 source map，缩小 apk 体积；调试时可改为 'source-map'
+    devtool: false,
     postcss: {
+      // 启用 px→rem 转换 + tailwind，跟 mini 端保持一致
+      pxtransform: {
+        enable: true,
+        config: {}
+      },
+      tailwindcss: {
+        enable: true,
+        config: {}
+      },
       autoprefixer: {
         enable: true,
-        config: {
-        }
+        config: {}
       },
       cssModules: {
-        enable: false, // 默认为 false，如需使用 css modules 功能，则设为 true
+        enable: false,
         config: {
-          namingPattern: 'module', // 转换模式，取值为 global/module
+          namingPattern: 'module',
           generateScopedName: '[name]__[local]___[hash:base64:5]'
         }
       }
+    },
+    webpackChain(chain) {
+      // lottie-miniprogram 是微信专属，H5 用本地 shim 替代避免打包失败
+      chain.resolve.alias.set(
+        'lottie-miniprogram',
+        path.resolve(__dirname, '../src/shims/lottie-miniprogram.ts')
+      )
     }
   }
 }

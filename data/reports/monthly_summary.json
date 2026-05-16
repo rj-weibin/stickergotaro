@@ -1,0 +1,93 @@
+{
+  "kind": "monthly",
+  "label": "2026-04",
+  "subject": "小满",
+  "title": "小满月报",
+  "hero_tagline": "把这个月积累下来的变化整理成一张完整切面。",
+  "period_caption": "本月",
+  "summary": "2026-04共记录 2 条，累计 2 个磁贴。",
+  "items": [
+    {
+      "id": "ai-1775455720000-5",
+      "type": "magnet-moment",
+      "description": "小满今天自己收拾的玩具",
+      "amount": 1,
+      "source": "xiaogpt-local",
+      "timestamp": 1775455720000
+    },
+    {
+      "id": "ai-1775309157000-4",
+      "type": "magnet-moment",
+      "description": "小满今天去医院非常勇敢",
+      "amount": 1,
+      "source": "xiaogpt-local",
+      "timestamp": 1775309157000
+    }
+  ],
+  "highlights": [
+    {
+      "id": "ai-1775455720000-5",
+      "type": "magnet-moment",
+      "description": "小满今天自己收拾的玩具",
+      "amount": 1,
+      "source": "xiaogpt-local",
+      "timestamp": 1775455720000
+    },
+    {
+      "id": "ai-1775309157000-4",
+      "type": "magnet-moment",
+      "description": "小满今天去医院非常勇敢",
+      "amount": 1,
+      "source": "xiaogpt-local",
+      "timestamp": 1775309157000
+    }
+  ],
+  "timeline": [
+    {
+      "date": "2026-04-06",
+      "count": 1,
+      "magnet_total": 1,
+      "items": [
+        {
+          "id": "ai-1775455720000-5",
+          "type": "magnet-moment",
+          "description": "小满今天自己收拾的玩具",
+          "amount": 1,
+          "source": "xiaogpt-local",
+          "timestamp": 1775455720000
+        }
+      ]
+    },
+    {
+      "date": "2026-04-04",
+      "count": 1,
+      "magnet_total": 1,
+      "items": [
+        {
+          "id": "ai-1775309157000-4",
+          "type": "magnet-moment",
+          "description": "小满今天去医院非常勇敢",
+          "amount": 1,
+          "source": "xiaogpt-local",
+          "timestamp": 1775309157000
+        }
+      ]
+    }
+  ],
+  "stats": {
+    "count": 2,
+    "magnet_total": 2,
+    "type_breakdown": {
+      "magnet-moment": 2
+    },
+    "active_days": 2,
+    "average_magnets": 1.0
+  },
+  "latest_raw": {
+    "happened_at": "2026-04-23 21:54:32",
+    "source_file": "2026-04-23.md",
+    "query": "哦",
+    "answer": "被你问住了，看来要更努力学习了"
+  },
+  "generated_at": "2026-04-24T23:00:05"
+}

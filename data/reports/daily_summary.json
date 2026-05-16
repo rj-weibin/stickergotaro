@@ -1,0 +1,26 @@
+{
+  "kind": "daily",
+  "label": "2026-04-24",
+  "subject": "小满",
+  "title": "小满日报",
+  "hero_tagline": "聚焦今天新增的记录和当下状态。",
+  "period_caption": "今天",
+  "summary": "2026-04-24暂无新的相关记录。",
+  "items": [],
+  "highlights": [],
+  "timeline": [],
+  "stats": {
+    "count": 0,
+    "magnet_total": 0,
+    "type_breakdown": {},
+    "active_days": 0,
+    "average_magnets": 0
+  },
+  "latest_raw": {
+    "happened_at": "2026-04-23 21:54:32",
+    "source_file": "2026-04-23.md",
+    "query": "哦",
+    "answer": "被你问住了，看来要更努力学习了"
+  },
+  "generated_at": "2026-04-24T23:00:05"
+}

@@ -1,0 +1,13 @@
+[
+  {
+    "id": "ai-1774538755000-1",
+    "type": "magnet-moment",
+    "amount": 2,
+    "description": "磁贴时刻: 小满今天赚了两个磁贴",
+    "timestamp": 1774538755000,
+    "source": "xiaogpt-local",
+    "rawQuery": "测试记录小满今天赚了两个磁贴",
+    "matchedKeyword": "小满",
+    "alignedTaskTitle": null
+  }
+]
