@@ -1,0 +1,394 @@
+import { View as TaroView, Text as TaroText, Image as TaroImage, Textarea as TaroTextarea, Button as TaroButton } from '@tarojs/components'
+import { useState, useMemo, useCallback } from 'react'
+import { useStore, TimelinePost, TimelineCategory } from '../../store/useStore'
+import classNames from 'classnames'
+import Taro from '@tarojs/taro'
+import dayjs from 'dayjs'
+import { pickImageAsBase64 } from '../../utils/image'
+
+const View = TaroView as any
+const Text = TaroText as any
+const Image = TaroImage as any
+const Textarea = TaroTextarea as any
+const Button = TaroButton as any
+
+const CATEGORIES: { key: TimelineCategory; label: string; emoji: string; color: string; bg: string }[] = [
+  { key: 'growth',      label: '成长进步', emoji: '🌱', color: 'text-emerald-600', bg: 'bg-emerald-50 border-emerald-200' },
+  { key: 'emotion',     label: '情绪转化', emoji: '🌈', color: 'text-purple-600',  bg: 'bg-purple-50 border-purple-200' },
+  { key: 'family',      label: '家庭温暖', emoji: '🏡', color: 'text-pink-600',    bg: 'bg-pink-50 border-pink-200' },
+  { key: 'travel',      label: '探索出行', emoji: '✈️',  color: 'text-sky-600',    bg: 'bg-sky-50 border-sky-200' },
+  { key: 'achievement', label: '特别达成', emoji: '🏅', color: 'text-amber-600',   bg: 'bg-amber-50 border-amber-200' },
+  { key: 'moment',      label: '美好瞬间', emoji: '💫', color: 'text-rose-600',    bg: 'bg-rose-50 border-rose-200' },
+]
+
+const SUGGESTED_TAGS = ['分享', '帮助', '勇敢', '坚持', '阅读', '运动', '创造', '旅行', '家人', '第一次']
+
+const catMap = Object.fromEntries(CATEGORIES.map(c => [c.key, c]))
+
+export default function Records() {
+  const { timelinePosts, addTimelinePost, deleteTimelinePost, user } = useStore()
+
+  // --- filter ---
+  const [activeFilter, setActiveFilter] = useState<TimelineCategory | 'all'>('all')
+
+  // --- add modal ---
+  const [showAdd, setShowAdd] = useState(false)
+  const [draftText, setDraftText] = useState('')
+  const [draftPhoto, setDraftPhoto] = useState<string | null>(null)
+  const [draftCategory, setDraftCategory] = useState<TimelineCategory>('moment')
+  const [draftTags, setDraftTags] = useState<string[]>([])
+  const [draftMagnets, setDraftMagnets] = useState(0)
+  const [pickingPhoto, setPickingPhoto] = useState(false)
+
+  // --- detail view ---
+  const [detailPost, setDetailPost] = useState<TimelinePost | null>(null)
+
+  const resetDraft = useCallback(() => {
+    setDraftText('')
+    setDraftPhoto(null)
+    setDraftCategory('moment')
+    setDraftTags([])
+    setDraftMagnets(0)
+  }, [])
+
+  const handlePickPhoto = async () => {
+    setPickingPhoto(true)
+    const b64 = await pickImageAsBase64()
+    setPickingPhoto(false)
+    if (b64) setDraftPhoto(b64)
+  }
+
+  const toggleTag = (tag: string) => {
+    setDraftTags(prev => prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag])
+  }
+
+  const handleSave = () => {
+    if (!draftText.trim()) {
+      Taro.showToast({ title: '请写点什么吧', icon: 'none' })
+      return
+    }
+    addTimelinePost({
+      text: draftText.trim(),
+      photo: draftPhoto || undefined,
+      category: draftCategory,
+      tags: draftTags,
+      magnetAwarded: draftMagnets > 0 ? draftMagnets : undefined
+    })
+    Taro.showToast({ title: '记录成功！', icon: 'success' })
+    setShowAdd(false)
+    resetDraft()
+  }
+
+  const handleDelete = (post: TimelinePost) => {
+    Taro.showModal({
+      title: '删除记录',
+      content: '确定删除这条成长记录吗？',
+      confirmText: '删除',
+      confirmColor: '#ef4444',
+      cancelText: '取消',
+      success: (res) => {
+        if (res.confirm) {
+          deleteTimelinePost(post.id)
+          setDetailPost(null)
+          Taro.showToast({ title: '已删除', icon: 'success' })
+        }
+      }
+    })
+  }
+
+  // Group posts by date
+  const grouped = useMemo(() => {
+    const filtered = activeFilter === 'all'
+      ? timelinePosts
+      : timelinePosts.filter(p => p.category === activeFilter)
+    const sorted = [...filtered].sort((a, b) => b.createdAt - a.createdAt)
+
+    const groups: { date: string; display: string; items: TimelinePost[] }[] = []
+    sorted.forEach(post => {
+      const d = dayjs(post.createdAt)
+      const key = d.format('YYYY-MM-DD')
+      let g = groups.find(x => x.date === key)
+      if (!g) {
+        let display = d.format('MM月DD日 dddd')
+        if (d.isSame(dayjs(), 'day')) display = '今天'
+        else if (d.isSame(dayjs().subtract(1, 'day'), 'day')) display = '昨天'
+        g = { date: key, display, items: [] }
+        groups.push(g)
+      }
+      g.items.push(post)
+    })
+    return groups
+  }, [timelinePosts, activeFilter])
+
+  return (
+    <View className="min-h-screen bg-gradient-to-b from-fuchsia-50 to-purple-50 font-sans pb-32">
+      {/* Header */}
+      <View className="sticky top-0 z-20 bg-fuchsia-50/90 backdrop-blur-sm px-5 pt-5 pb-3 border-b border-fuchsia-100">
+        <View className="flex items-center justify-between mb-3">
+          <Text className="text-xl font-black text-slate-800">📖 成长记录</Text>
+          <View className="bg-indigo-500 text-white px-4 py-1.5 rounded-full text-sm font-bold shadow-md shadow-indigo-200 active:scale-95 transition-all"
+            onClick={() => { resetDraft(); setShowAdd(true) }}>
+            <Text>+ 记录</Text>
+          </View>
+        </View>
+
+        {/* Category filter */}
+        <View className="flex gap-2 overflow-x-auto pb-1">
+          <View
+            onClick={() => setActiveFilter('all')}
+            className={classNames(
+              'px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition-all',
+              activeFilter === 'all'
+                ? 'bg-indigo-500 text-white border-indigo-500 shadow-sm'
+                : 'bg-white text-slate-500 border-slate-200'
+            )}
+          >
+            <Text>全部 {timelinePosts.length}</Text>
+          </View>
+          {CATEGORIES.map(cat => (
+            <View
+              key={cat.key}
+              onClick={() => setActiveFilter(cat.key)}
+              className={classNames(
+                'px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition-all',
+                activeFilter === cat.key
+                  ? 'bg-indigo-500 text-white border-indigo-500 shadow-sm'
+                  : 'bg-white text-slate-500 border-slate-200'
+              )}
+            >
+              <Text>{cat.emoji} {cat.label}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      {/* Timeline */}
+      <View className="px-5 pt-4 relative">
+        {/* Vertical line */}
+        <View className="absolute left-[42px] top-4 bottom-0 w-0.5 bg-gradient-to-b from-purple-300 via-fuchsia-200 to-transparent rounded-full" />
+
+        {grouped.length === 0 ? (
+          <View className="flex flex-col items-center justify-center py-20">
+            <Text className="text-7xl mb-4">🌱</Text>
+            <Text className="text-slate-700 font-bold text-lg mb-2">还没有成长记录</Text>
+            <Text className="text-slate-400 text-sm text-center">点击右上角「+ 记录」{'\n'}开始记录孩子的每一个精彩瞬间</Text>
+          </View>
+        ) : grouped.map(group => (
+          <View key={group.date} className="mb-8">
+            {/* Date header */}
+            <View className="flex items-center mb-4 relative z-10">
+              <View className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-200 to-fuchsia-300 border-2 border-white shadow-md flex items-center justify-center text-sm ml-4 mr-3">
+                <Text>📅</Text>
+              </View>
+              <Text className="text-xs font-bold text-slate-500 bg-white px-3 py-1 rounded-full shadow-sm border border-slate-100">{group.display}</Text>
+            </View>
+
+            <View className="pl-14">
+              {group.items.map(post => {
+                const cat = catMap[post.category]
+                return (
+                  <View
+                    key={post.id}
+                    className="mb-4 relative"
+                    onClick={() => setDetailPost(post)}
+                  >
+                    {/* Timeline dot */}
+                    <View className={classNames('absolute left-[-26px] top-4 w-3 h-3 rounded-full border-2 border-white shadow-sm z-10', cat.bg.split(' ')[0].replace('bg-', 'bg-').replace('50', '400'))} />
+
+                    {/* Card */}
+                    <View className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden active:scale-98 transition-all">
+                      {/* Photo */}
+                      {post.photo && (
+                        <Image
+                          src={post.photo}
+                          className="w-full"
+                          style={{ height: '160px', objectFit: 'cover', display: 'block' }}
+                        />
+                      )}
+                      <View className="p-4">
+                        {/* Category badge */}
+                        <View className={classNames('inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold border mb-2', cat.bg, cat.color)}>
+                          <Text>{cat.emoji} {cat.label}</Text>
+                        </View>
+                        <Text className="text-slate-800 text-sm leading-relaxed block mb-2">{post.text}</Text>
+                        {/* Tags */}
+                        {post.tags.length > 0 && (
+                          <View className="flex flex-wrap gap-1 mb-2">
+                            {post.tags.map(tag => (
+                              <View key={tag} className="bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-full">
+                                <Text className="text-xs text-slate-500">#{tag}</Text>
+                              </View>
+                            ))}
+                          </View>
+                        )}
+                        <View className="flex items-center justify-between">
+                          <Text className="text-xs text-slate-400">{dayjs(post.createdAt).format('HH:mm')}</Text>
+                          {post.magnetAwarded && post.magnetAwarded > 0 && (
+                            <View className="bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-full">
+                              <Text className="text-xs text-indigo-600 font-bold">+{post.magnetAwarded} 磁贴</Text>
+                            </View>
+                          )}
+                        </View>
+                      </View>
+                    </View>
+                  </View>
+                )
+              })}
+            </View>
+          </View>
+        ))}
+      </View>
+
+      {/* Add Modal */}
+      {showAdd && (
+        <View className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50" onClick={() => setShowAdd(false)}>
+          <View
+            className="bg-white w-full rounded-t-3xl p-6 max-h-[90vh] overflow-y-auto"
+            onClick={(e: any) => e.stopPropagation()}
+          >
+            <View className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-5" />
+            <Text className="text-lg font-bold text-slate-800 block mb-4">✏️ 新建成长记录</Text>
+
+            {/* Photo picker */}
+            <View
+              onClick={handlePickPhoto}
+              className={classNames(
+                'w-full h-40 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center mb-4 active:scale-98 transition-all',
+                draftPhoto ? 'border-transparent p-0' : 'border-slate-300 bg-slate-50'
+              )}
+            >
+              {draftPhoto ? (
+                <Image src={draftPhoto} className="w-full h-40 rounded-2xl" style={{ objectFit: 'cover' }} />
+              ) : (
+                <>
+                  <Text className="text-4xl mb-2">{pickingPhoto ? '⏳' : '📷'}</Text>
+                  <Text className="text-slate-400 text-sm">{pickingPhoto ? '选择中…' : '点击添加照片（可选）'}</Text>
+                </>
+              )}
+            </View>
+            {draftPhoto && (
+              <View className="mb-3 text-center">
+                <View className="inline-block text-xs text-red-400 bg-red-50 px-3 py-1 rounded-full border border-red-100 active:scale-95 transition-all"
+                  onClick={() => setDraftPhoto(null)}>
+                  <Text>✕ 删除照片</Text>
+                </View>
+              </View>
+            )}
+
+            {/* Text input */}
+            <Textarea
+              className="w-full bg-slate-50 rounded-2xl p-4 text-sm text-slate-800 border border-slate-200 mb-4"
+              style={{ minHeight: '80px' }}
+              placeholder="写下这个美好瞬间…"
+              value={draftText}
+              onInput={(e: any) => setDraftText(e.detail.value)}
+              maxlength={200}
+            />
+
+            {/* Category */}
+            <Text className="text-xs font-bold text-slate-500 mb-2 block">选择类型</Text>
+            <View className="grid grid-cols-3 gap-2 mb-4">
+              {CATEGORIES.map(cat => (
+                <View
+                  key={cat.key}
+                  onClick={() => setDraftCategory(cat.key)}
+                  className={classNames(
+                    'py-2 px-1 rounded-xl border text-center transition-all active:scale-95',
+                    draftCategory === cat.key
+                      ? 'border-indigo-400 bg-indigo-50 shadow-sm'
+                      : 'border-slate-200 bg-white'
+                  )}
+                >
+                  <Text className="text-xl block">{cat.emoji}</Text>
+                  <Text className={classNames('text-xs font-bold', draftCategory === cat.key ? 'text-indigo-600' : 'text-slate-500')}>{cat.label}</Text>
+                </View>
+              ))}
+            </View>
+
+            {/* Tags */}
+            <Text className="text-xs font-bold text-slate-500 mb-2 block">添加标签</Text>
+            <View className="flex flex-wrap gap-2 mb-4">
+              {SUGGESTED_TAGS.map(tag => (
+                <View
+                  key={tag}
+                  onClick={() => toggleTag(tag)}
+                  className={classNames(
+                    'px-3 py-1 rounded-full border text-xs font-medium transition-all active:scale-95',
+                    draftTags.includes(tag)
+                      ? 'bg-indigo-500 text-white border-indigo-500'
+                      : 'bg-white text-slate-500 border-slate-200'
+                  )}
+                >
+                  <Text>#{tag}</Text>
+                </View>
+              ))}
+            </View>
+
+            {/* Optional magnet reward */}
+            <Text className="text-xs font-bold text-slate-500 mb-2 block">顺便奖励磁贴（可选）</Text>
+            <View className="flex items-center gap-3 mb-6 bg-slate-50 rounded-2xl p-4 border border-slate-200">
+              <Text className="text-2xl">🧲</Text>
+              <View className="flex items-center gap-2 flex-1">
+                {[0, 1, 2, 3, 5].map(n => (
+                  <View
+                    key={n}
+                    onClick={() => setDraftMagnets(n)}
+                    className={classNames(
+                      'w-9 h-9 rounded-full border font-bold text-sm flex items-center justify-center transition-all active:scale-95',
+                      draftMagnets === n
+                        ? 'bg-indigo-500 text-white border-indigo-500 shadow-sm'
+                        : 'bg-white text-slate-600 border-slate-300'
+                    )}
+                  >
+                    <Text>{n === 0 ? '无' : `+${n}`}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+
+            {/* Buttons */}
+            <View className="flex gap-3">
+              <Button
+                onClick={() => { setShowAdd(false); resetDraft() }}
+                className="flex-1 bg-slate-100 text-slate-600 font-bold rounded-2xl py-3 text-sm"
+              >
+                <Text>取消</Text>
+              </Button>
+              <Button
+                onClick={handleSave}
+                className="flex-1 bg-indigo-500 text-white font-bold rounded-2xl py-3 text-sm shadow-md shadow-indigo-200"
+              >
+                <Text>保存记录</Text>
+              </Button>
+            </View>
+          </View>
+        </View>
+      )}
+
+      {/* Detail / Delete modal */}
+      {detailPost && (
+        <View className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50" onClick={() => setDetailPost(null)}>
+          <View
+            className="bg-white w-full rounded-t-3xl p-6"
+            onClick={(e: any) => e.stopPropagation()}
+          >
+            <View className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4" />
+            {detailPost.photo && (
+              <Image src={detailPost.photo} className="w-full rounded-2xl mb-4" style={{ height: '200px', objectFit: 'cover' }} />
+            )}
+            <Text className="text-base font-bold text-slate-800 block mb-3 leading-relaxed">{detailPost.text}</Text>
+            <Text className="text-xs text-slate-400 block mb-6">{dayjs(detailPost.createdAt).format('YYYY年MM月DD日 HH:mm')}</Text>
+            <View className="flex gap-3">
+              <Button onClick={() => setDetailPost(null)} className="flex-1 bg-slate-100 text-slate-600 font-bold rounded-2xl py-3 text-sm">
+                <Text>关闭</Text>
+              </Button>
+              <Button onClick={() => handleDelete(detailPost)} className="flex-1 bg-red-50 text-red-500 font-bold rounded-2xl py-3 text-sm border border-red-100">
+                <Text>删除记录</Text>
+              </Button>
+            </View>
+          </View>
+        </View>
+      )}
+    </View>
+  )
+}

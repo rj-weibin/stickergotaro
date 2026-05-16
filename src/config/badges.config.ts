@@ -65,6 +65,62 @@ export const BADGE_DEFINITIONS: BadgeDef[] = [
     philosophyDesc: '对生命的狂热赞美，拥抱甚至享受混乱与不完美，充满创造力。',
     condition: '你完全沉浸在自己的兴趣中，遇到挫败也能笑一笑发明新的玩法！',
     keywords: ['创造', '画画', '积木', '开心', '笑', '乐观', '坚持']
+  },
+  // ---- 成就类徽章 ----
+  {
+    id: 'badge-streak',
+    title: '恒心小战士',
+    icon: '🔥',
+    color: 'text-amber-500',
+    bgGradient: 'from-amber-100 to-orange-200',
+    philosophy: '坚持的力量',
+    philosophyDesc: '每天进步一点点，时间就是最好的魔法。连续打卡说明你已经建立了属于自己的节奏。',
+    condition: '连续完成每日挑战 7 天',
+    keywords: ['连续', '坚持', '一直', '每天']
+  },
+  {
+    id: 'badge-monthly',
+    title: '月度小冠军',
+    icon: '🏆',
+    color: 'text-yellow-600',
+    bgGradient: 'from-yellow-100 to-amber-200',
+    philosophy: '长期主义',
+    philosophyDesc: '真正厉害的人不是每天爆发，而是每月稳定前进。你证明了自己可以坚持一整个月！',
+    condition: '达成任意一个月度打卡目标',
+    keywords: ['月度', '一个月', '打卡满']
+  },
+  {
+    id: 'badge-dreamer',
+    title: '梦想实现者',
+    icon: '⭐',
+    color: 'text-purple-500',
+    bgGradient: 'from-purple-100 to-fuchsia-200',
+    philosophy: '心愿成真',
+    philosophyDesc: '你不只是想，你还做到了。把梦想变成现实，是最美的成长。',
+    condition: '首次兑换心愿卡',
+    keywords: []
+  },
+  {
+    id: 'badge-recorder',
+    title: '成长记录家',
+    icon: '📷',
+    color: 'text-teal-500',
+    bgGradient: 'from-teal-100 to-cyan-200',
+    philosophy: '记录即珍藏',
+    philosophyDesc: '把生活里的美好记录下来，就是给未来的自己准备的礼物。',
+    condition: '添加 10 条成长记录',
+    keywords: ['记录', '拍照', '留念']
+  },
+  {
+    id: 'badge-homerun',
+    title: '全垒打英雄',
+    icon: '🏅',
+    color: 'text-rose-500',
+    bgGradient: 'from-rose-100 to-pink-200',
+    philosophy: '全力以赴',
+    philosophyDesc: '一天内把所有挑战都完成，你今天做到了最好的自己！',
+    condition: '达成 3 次全垒打（当日全部挑战完成）',
+    keywords: ['全垒打', '所有任务', '都完成']
   }
 ];
 

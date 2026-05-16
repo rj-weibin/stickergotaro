@@ -122,11 +122,11 @@ export default function Home() {
 
       {/* Quick Actions */}
       <View className="grid grid-cols-2 gap-4 px-1 mb-6">
-        <View onClick={() => setShowMoment(true)} className="bg-white p-5 rounded-2xl shadow-sm border border-pink-100 flex flex-col items-center justify-center active:scale-95 transition-all min-h-[120rpx]">
+        <View onClick={() => Taro.switchTab({ url: '/pages/records/index' })} className="bg-white p-5 rounded-2xl shadow-sm border border-pink-100 flex flex-col items-center justify-center active:scale-95 transition-all min-h-[120rpx]">
            <View className="w-10 h-10 bg-pink-100 text-pink-500 rounded-full flex items-center justify-center text-xl mb-3">
              <Text>📸</Text>
            </View>
-           <Text className="text-sm font-bold text-slate-600">磁贴时刻</Text>
+           <Text className="text-sm font-bold text-slate-600">成长记录</Text>
         </View>
         <View onClick={() => { setMoodSuccess(false); setShowMood(true); }} className="bg-white p-5 rounded-2xl shadow-sm border border-purple-100 flex flex-col items-center justify-center active:scale-95 transition-all min-h-[120rpx]">
            <View className="w-10 h-10 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center text-xl mb-3">

@@ -1,197 +1,331 @@
-import { View as TaroView, Text as TaroText, Button as TaroButton } from '@tarojs/components'
+import { View as TaroView, Text as TaroText, Button as TaroButton, Input as TaroInput, Image as TaroImage } from '@tarojs/components'
 import { useState } from 'react'
-import { useStore, Reward } from '../../store/useStore'
+import { useStore, Reward, WishItem } from '../../store/useStore'
 import classNames from 'classnames'
 import Taro from '@tarojs/taro'
-import { soundService } from '../../utils/sound'
 import { FeedbackService } from '../../store/feedback.service'
 import RewardAnimation from '../../components/RewardAnimation'
 import { MathGate } from '../../components/ui/math-gate.component'
+import { pickImageAsBase64 } from '../../utils/image'
 
 const View = TaroView as any
 const Text = TaroText as any
 const Button = TaroButton as any
+const Input = TaroInput as any
+const Image = TaroImage as any
 
 export default function Shop() {
-  const { user, rewards, spendMagnets, spendStarTokens } = useStore()
+  const { user, rewards, wishItems, addWishItem, deleteWishItem, redeemWishItem, spendMagnets } = useStore()
 
-  // Modal States
+  // --- wish add modal ---
+  const [showAddWish, setShowAddWish] = useState(false)
+  const [wishTitle, setWishTitle] = useState('')
+  const [wishPhoto, setWishPhoto] = useState<string | null>(null)
+  const [wishDesc, setWishDesc] = useState('')
+  const [wishCost, setWishCost] = useState('')
+  const [wishCurrency, setWishCurrency] = useState<'magnet' | 'starToken'>('magnet')
+  const [pickingPhoto, setPickingPhoto] = useState(false)
+
+  // --- redeem ---
   const [selectedReward, setSelectedReward] = useState<Reward | null>(null)
+  const [selectedWish, setSelectedWish] = useState<WishItem | null>(null)
   const [showMath, setShowMath] = useState(false)
-  const [showMagnets, setShowMagnets] = useState(false)
+  const [redeemTarget, setRedeemTarget] = useState<'reward' | 'wish'>('reward')
 
-  const initiateRedeem = (reward: Reward) => {
-    setSelectedReward(reward)
-    setShowMath(false)
+  // --- wish detail ---
+  const [detailWish, setDetailWish] = useState<WishItem | null>(null)
+
+  const handlePickWishPhoto = async () => {
+    setPickingPhoto(true)
+    const b64 = await pickImageAsBase64()
+    setPickingPhoto(false)
+    if (b64) setWishPhoto(b64)
   }
 
-  const handleMathSuccess = () => {
-    if (selectedReward) {
-        const success = spendMagnets(selectedReward.cost, `兑换: ${selectedReward.title}`)
+  const resetWishDraft = () => {
+    setWishTitle(''); setWishPhoto(null); setWishDesc(''); setWishCost(''); setWishCurrency('magnet')
+  }
 
-        if (success) {
-            setSelectedReward(null)
-            setShowMath(false)
-            // 触发兑换成功动画
-            FeedbackService.showRedeemSuccess()
-        } else {
-            Taro.showToast({ title: '磁贴不足', icon: 'error' })
-        }
+  const saveWish = () => {
+    if (!wishTitle.trim()) { Taro.showToast({ title: '请填写心愿名称', icon: 'none' }); return }
+    const cost = parseInt(wishCost)
+    if (!cost || cost < 1) { Taro.showToast({ title: '请设置兑换数量', icon: 'none' }); return }
+    addWishItem({ title: wishTitle.trim(), description: wishDesc.trim() || undefined, photo: wishPhoto || undefined, costAmount: cost, currencyType: wishCurrency })
+    Taro.showToast({ title: '心愿已加入！', icon: 'success' })
+    setShowAddWish(false); resetWishDraft()
+  }
+
+  const initiateRewardRedeem = (reward: Reward) => { setSelectedReward(reward); setRedeemTarget('reward'); setShowMath(false) }
+  const initiateWishRedeem = (wish: WishItem) => { setSelectedWish(wish); setDetailWish(null); setRedeemTarget('wish'); setShowMath(false) }
+
+  const handleMathSuccess = () => {
+    if (redeemTarget === 'reward' && selectedReward) {
+      const ok = spendMagnets(selectedReward.cost, `兑换: ${selectedReward.title}`)
+      if (ok) { setSelectedReward(null); setShowMath(false); FeedbackService.showRedeemSuccess() }
+      else Taro.showToast({ title: '磁贴不足', icon: 'error' })
+    } else if (redeemTarget === 'wish' && selectedWish) {
+      const ok = redeemWishItem(selectedWish.id)
+      if (ok) { setSelectedWish(null); setShowMath(false); FeedbackService.showRedeemSuccess() }
+      else Taro.showToast({ title: '余额不足', icon: 'error' })
     }
   }
 
+  const handleDeleteWish = (wish: WishItem) => {
+    Taro.showModal({
+      title: '删除心愿', content: `确定删除「${wish.title}」吗？`,
+      confirmText: '删除', confirmColor: '#ef4444', cancelText: '取消',
+      success: (res) => { if (res.confirm) { deleteWishItem(wish.id); setDetailWish(null) } }
+    })
+  }
+
+  const activeWishes = wishItems.filter(w => w.status === 'active')
+  const redeemedWishes = wishItems.filter(w => w.status === 'redeemed')
+
   return (
-    <View className="min-h-screen bg-bg-blue p-4 pb-24 font-sans">
-        {/* 全屏反馈动画层 */}
-        <RewardAnimation />
-        
-        {/* Balance Sticky Header */}
-        <View className="sticky top-0 z-20 py-2 -mx-2 mb-4 px-2 flex gap-2 md:gap-4 md:px-0">
-            <View
-                className="bg-gradient-to-r from-pink-400 via-rose-400 to-purple-400 rounded-full shadow-lg p-2 md:p-4 flex-1 flex items-center justify-between px-4 md:px-8 text-white active:scale-98 transition-all"
-                onClick={() => setShowMagnets(true)}
-            >
-                <Text className="font-bold text-pink-50 text-xs md:text-base">磁贴</Text>
-                <View className="flex items-center">
-                    <Text className="text-lg md:text-2xl mr-1">🌟</Text>
-                    <Text className="text-xl md:text-3xl font-black">{user.magnets}</Text>
-                </View>
-            </View>
-            <View
-                onClick={() => {
-                    Taro.setStorageSync('pendingProfileMode', 'stars')
-                    Taro.switchTab({ url: '/pages/profile/index' })
-                }}
-                className="bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full shadow-lg p-2 md:p-4 flex-1 flex items-center justify-between px-4 md:px-8 text-white active:scale-98 transition-all"
-            >
-                <Text className="font-bold text-yellow-50 text-xs md:text-base">许愿星</Text>
-                <View className="flex items-center">
-                    <Text className="text-lg md:text-2xl mr-1">⭐</Text>
-                    <Text className="text-xl md:text-3xl font-black">{user.starTokens || 0}</Text>
-                </View>
-            </View>
+    <View className="min-h-screen bg-gradient-to-b from-indigo-50 to-purple-50 font-sans pb-32">
+      <RewardAnimation />
+
+      {/* Balance bar */}
+      <View className="sticky top-0 z-20 px-4 pt-4 pb-3 bg-indigo-50/90 backdrop-blur-sm">
+        <View className="flex gap-2">
+          <View className="flex-1 bg-gradient-to-r from-indigo-400 to-purple-500 rounded-2xl px-4 py-3 flex items-center justify-between shadow-md shadow-indigo-200 text-white">
+            <Text className="text-xs font-bold">🧲 磁贴</Text>
+            <Text className="text-xl font-black">{user.magnets}</Text>
+          </View>
+          <View className="flex-1 bg-gradient-to-r from-amber-400 to-orange-400 rounded-2xl px-4 py-3 flex items-center justify-between shadow-md shadow-amber-200 text-white active:scale-98 transition-all"
+            onClick={() => { Taro.setStorageSync('pendingProfileMode', 'stars'); Taro.switchTab({ url: '/pages/profile/index' }) }}>
+            <Text className="text-xs font-bold">⭐ 许愿星</Text>
+            <Text className="text-xl font-black">{user.starTokens || 0}</Text>
+          </View>
+        </View>
+      </View>
+
+      <View className="px-4 pt-4">
+        {/* ---- 心愿卡片区 ---- */}
+        <View className="flex items-center justify-between mb-3">
+          <Text className="text-base font-black text-slate-800">💭 我的心愿</Text>
+          <View onClick={() => { resetWishDraft(); setShowAddWish(true) }}
+            className="bg-indigo-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-sm shadow-indigo-200 active:scale-95 transition-all">
+            <Text>+ 加入心愿</Text>
+          </View>
         </View>
 
-        <Text className="text-lg md:text-2xl font-bold text-slate-800 mb-4 block">🎁 梦想兑换中心</Text>
-
-        {/* Grid */}
-        <View className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
-            {rewards.map(reward => {
-                const currentBalance = user.magnets;
-                const canAfford = currentBalance >= reward.cost;
-                const currencyUnit = '🌟';
-                
-                return (
-                    <View key={reward.id} className="bg-white p-4 rounded-3xl shadow-sm border border-slate-100 flex flex-col items-center text-center relative overflow-hidden">
-                        <View className="absolute top-3 right-3 px-2 py-0.5 rounded-lg text-xs md:text-sm font-bold border bg-blue-50 text-blue-600 border-blue-100">
-                            {reward.cost} {currencyUnit}
-                        </View>
-
-                        {/* Progress Bar */}
-                        <View className="absolute bottom-0 left-0 right-0 h-1.5 bg-slate-100">
-                            <View className="h-full bg-gradient-to-r from-blue-400 to-indigo-500" style={{ width: `${Math.min(100, (currentBalance / reward.cost) * 100)}%` }}></View>
-                        </View>
-
-                        <View className="w-16 h-16 md:w-24 md:h-24 bg-slate-50 rounded-full flex items-center justify-center text-4xl md:text-6xl mb-3 mt-4 shadow-inner">
-                            <Text>{reward.icon}</Text>
-                        </View>
-                        <Text className="font-bold text-slate-800 text-sm md:text-lg mb-1 block leading-normal">{reward.title}</Text>
-                        <Text className="text-[10px] md:text-sm text-slate-400 mb-4 block min-h-[1.2rem] md:min-h-[1.5rem] leading-normal">{reward.description}</Text>
-
-                        <Button 
-                            onClick={() => initiateRedeem(reward)}
-                            disabled={!canAfford}
-                            className={classNames(
-                                "w-full py-2 md:py-3 rounded-xl font-bold text-xs md:text-base m-0 leading-normal flex items-center justify-center",
-                                canAfford ? "bg-indigo-500 text-white shadow-md shadow-indigo-200" : "bg-slate-100 text-slate-400"
-                            )}
-                        >
-                            <Text>{canAfford ? '立即兑换' : `还差 ${reward.cost - currentBalance} 个`}</Text>
-                        </Button>
+        {activeWishes.length === 0 ? (
+          <View onClick={() => { resetWishDraft(); setShowAddWish(true) }}
+            className="w-full bg-white border-2 border-dashed border-indigo-200 rounded-3xl flex flex-col items-center justify-center py-8 mb-5 active:scale-98 transition-all">
+            <Text className="text-5xl mb-3">✨</Text>
+            <Text className="text-slate-500 text-sm font-bold">拍下孩子的心愿</Text>
+            <Text className="text-slate-400 text-xs mt-1">照片 + 兑换条件 → 加入梦想屋</Text>
+          </View>
+        ) : (
+          <View className="grid grid-cols-2 gap-3 mb-5">
+            {activeWishes.map(wish => {
+              const balance = wish.currencyType === 'magnet' ? user.magnets : (user.starTokens || 0)
+              const canAfford = balance >= wish.costAmount
+              const pct = Math.min(100, Math.round((balance / wish.costAmount) * 100))
+              return (
+                <View key={wish.id} onClick={() => setDetailWish(wish)}
+                  className="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden active:scale-98 transition-all">
+                  {wish.photo ? (
+                    <Image src={wish.photo} className="w-full" style={{ height: '120px', objectFit: 'cover', display: 'block' }} />
+                  ) : (
+                    <View className="w-full flex items-center justify-center bg-gradient-to-br from-purple-100 to-indigo-100" style={{ height: '120px' }}>
+                      <Text className="text-5xl">💭</Text>
                     </View>
-                )
+                  )}
+                  <View className="p-3">
+                    <Text className="font-bold text-slate-800 text-sm block mb-1 truncate">{wish.title}</Text>
+                    <View className="flex items-center justify-between mb-2">
+                      <Text className="text-xs text-slate-500">{wish.currencyType === 'magnet' ? '🧲' : '⭐'} {wish.costAmount}</Text>
+                      <Text className="text-xs text-indigo-500 font-bold">{pct}%</Text>
+                    </View>
+                    <View className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden mb-2">
+                      <View className={classNames('h-full rounded-full transition-all', canAfford ? 'bg-emerald-400' : 'bg-indigo-400')} style={{ width: `${pct}%` }} />
+                    </View>
+                    <Button onClick={(e: any) => { e.stopPropagation(); if (canAfford) initiateWishRedeem(wish) }}
+                      disabled={!canAfford}
+                      className={classNames('w-full py-1.5 rounded-xl font-bold text-xs m-0',
+                        canAfford ? 'bg-indigo-500 text-white shadow-sm shadow-indigo-200' : 'bg-slate-100 text-slate-400')}>
+                      <Text>{canAfford ? '🎉 立即实现' : `差 ${wish.costAmount - balance}`}</Text>
+                    </Button>
+                  </View>
+                </View>
+              )
             })}
-            
-            <View className="bg-gradient-to-br from-yellow-300 to-orange-400 p-4 rounded-3xl shadow-sm border border-yellow-200 flex flex-col items-center text-center relative overflow-hidden">
-                <View className="absolute top-0 right-0 w-24 h-24 bg-white/20 rounded-full blur-xl pointer-events-none" />
-                <View className="w-16 h-16 md:w-24 md:h-24 bg-white/30 backdrop-blur-sm rounded-full flex items-center justify-center text-4xl md:text-6xl mb-3 mt-2 shadow-inner animate-bounce">
-                    <Text>⭐</Text>
+          </View>
+        )}
+
+        {/* Redeemed archive */}
+        {redeemedWishes.length > 0 && (
+          <View className="mb-5">
+            <Text className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2 block">✅ 已实现心愿</Text>
+            <View className="grid grid-cols-3 gap-2">
+              {redeemedWishes.map(wish => (
+                <View key={wish.id} onClick={() => setDetailWish(wish)} className="relative rounded-2xl overflow-hidden active:scale-95 transition-all">
+                  {wish.photo ? (
+                    <Image src={wish.photo} className="w-full rounded-2xl" style={{ height: '80px', objectFit: 'cover' }} />
+                  ) : (
+                    <View className="w-full rounded-2xl bg-gradient-to-br from-emerald-100 to-teal-100 flex items-center justify-center" style={{ height: '80px' }}>
+                      <Text className="text-3xl">⭐</Text>
+                    </View>
+                  )}
+                  <View className="absolute inset-0 bg-emerald-900/30 rounded-2xl flex items-end p-1.5">
+                    <Text className="text-[10px] font-bold text-white leading-tight">{wish.title}</Text>
+                  </View>
+                  <View className="absolute top-1 right-1 bg-emerald-400 rounded-full w-5 h-5 flex items-center justify-center">
+                    <Text className="text-[10px] text-white font-bold">✓</Text>
+                  </View>
                 </View>
-                <Text className="font-bold text-white text-sm md:text-lg mb-1 block leading-normal">许愿星魔法</Text>
-                <Text className="text-[10px] md:text-sm text-yellow-50 mb-4 block min-h-[1.2rem] md:min-h-[1.5rem] leading-normal">立刻满足一个心愿！</Text>
-                
-                <Button 
-                    onClick={() => {
-                        Taro.setStorageSync('pendingProfileMode', 'stars')
-                        Taro.switchTab({ url: '/pages/profile/index' })
-                    }}
-                    className="w-full bg-white text-orange-500 py-2 md:py-3 rounded-xl font-bold text-xs md:text-base m-0 leading-normal shadow-sm active:scale-95 transition-all flex items-center justify-center"
-                >
-                    <Text>使用 1 ⭐</Text>
+              ))}
+            </View>
+          </View>
+        )}
+
+        {/* ---- 即时奖励 ---- */}
+        <Text className="text-base font-black text-slate-800 mb-3 block">🎁 即时奖励</Text>
+        <View className="grid grid-cols-2 gap-3">
+          {rewards.map(reward => {
+            const canAfford = user.magnets >= reward.cost
+            return (
+              <View key={reward.id} className="bg-white p-4 rounded-3xl shadow-sm border border-slate-100 flex flex-col items-center text-center relative overflow-hidden">
+                <View className="absolute top-3 right-3 px-2 py-0.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-600 border border-blue-100">{reward.cost} 🧲</View>
+                <View className="absolute bottom-0 left-0 right-0 h-1 bg-slate-100">
+                  <View className="h-full bg-gradient-to-r from-blue-400 to-indigo-500" style={{ width: `${Math.min(100, (user.magnets / reward.cost) * 100)}%` }} />
+                </View>
+                <View className="w-14 h-14 bg-slate-50 rounded-full flex items-center justify-center text-4xl mb-3 mt-3 shadow-inner"><Text>{reward.icon}</Text></View>
+                <Text className="font-bold text-slate-800 text-sm mb-1 block">{reward.title}</Text>
+                <Text className="text-xs text-slate-400 mb-3 block">{reward.description}</Text>
+                <Button onClick={() => initiateRewardRedeem(reward)} disabled={!canAfford}
+                  className={classNames('w-full py-2 rounded-xl font-bold text-xs m-0',
+                    canAfford ? 'bg-indigo-500 text-white shadow-md shadow-indigo-200' : 'bg-slate-100 text-slate-400')}>
+                  <Text>{canAfford ? '立即兑换' : `差 ${reward.cost - user.magnets}`}</Text>
                 </Button>
-            </View>
+              </View>
+            )
+          })}
+          {/* Star magic card */}
+          <View className="bg-gradient-to-br from-amber-300 to-orange-400 p-4 rounded-3xl shadow-sm border border-yellow-200 flex flex-col items-center text-center relative overflow-hidden">
+            <View className="absolute top-0 right-0 w-20 h-20 bg-white/20 rounded-full blur-xl" />
+            <View className="w-14 h-14 bg-white/30 rounded-full flex items-center justify-center text-4xl mb-3 mt-2 animate-bounce"><Text>⭐</Text></View>
+            <Text className="font-bold text-white text-sm mb-1 block">许愿星魔法</Text>
+            <Text className="text-yellow-50 text-xs mb-3 block">立刻满足一个心愿！</Text>
+            <Button onClick={() => { Taro.setStorageSync('pendingProfileMode', 'stars'); Taro.switchTab({ url: '/pages/profile/index' }) }}
+              className="w-full bg-white text-orange-500 py-2 rounded-xl font-bold text-xs m-0 shadow-sm">
+              <Text>使用 1 ⭐</Text>
+            </Button>
+          </View>
         </View>
+      </View>
 
-        {/* Redemption Modal */}
-        {selectedReward && !showMath && (
-            <View className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-6 md:p-12" onClick={() => setSelectedReward(null)}>
-                <View className="bg-white w-full max-w-sm md:max-w-md rounded-3xl p-6 md:p-10 shadow-2xl text-center" onClick={(e) => e.stopPropagation()}>
-                    <View className="text-6xl md:text-8xl mb-6 bg-indigo-50 w-24 h-24 md:w-32 md:h-32 mx-auto rounded-full flex items-center justify-center">
-                        <Text>{selectedReward.icon}</Text>
-                    </View>
-                    <Text className="text-lg md:text-2xl font-bold text-slate-800 mb-2 block">确认兑换 {selectedReward.title}?</Text>
-                    <Text className="text-slate-500 text-sm md:text-lg mb-6 block">需消耗 <Text className="font-bold text-blue-500">{selectedReward.cost} 个磁贴</Text></Text>
-                    <View className="flex gap-3 mb-4">
-                        <Button onClick={() => setSelectedReward(null)} className="flex-1 bg-slate-100 text-slate-600 font-bold rounded-xl py-3 md:py-4 text-sm md:text-lg">再想想</Button>
-                        <Button onClick={() => setShowMath(true)} className="flex-1 bg-indigo-500 text-white font-bold rounded-xl py-3 md:py-4 text-sm md:text-lg shadow-lg shadow-indigo-200">确认兑换</Button>
-                    </View>
-                    <Text className="text-xs md:text-base text-orange-400 bg-orange-50 inline-block px-4 py-2 rounded-full border border-orange-100">🔒 需家长验证</Text>
-                </View>
+      {/* Add Wish Modal */}
+      {showAddWish && (
+        <View className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50" onClick={() => setShowAddWish(false)}>
+          <View className="bg-white w-full rounded-t-3xl p-6 max-h-[90vh] overflow-y-auto" onClick={(e: any) => e.stopPropagation()}>
+            <View className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-5" />
+            <Text className="text-lg font-bold text-slate-800 block mb-4">💭 加入心愿</Text>
+            <View onClick={handlePickWishPhoto}
+              className={classNames('w-full h-36 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center mb-4 active:scale-98 transition-all',
+                wishPhoto ? 'border-transparent' : 'border-slate-300 bg-slate-50')}>
+              {wishPhoto ? <Image src={wishPhoto} className="w-full h-36 rounded-2xl" style={{ objectFit: 'cover' }} />
+                : <><Text className="text-4xl mb-2">{pickingPhoto ? '⏳' : '📷'}</Text><Text className="text-slate-400 text-sm">{pickingPhoto ? '选择中…' : '拍下心仪的奖品'}</Text></>}
             </View>
-        )}
-
-        {/* Parent Math Gate */}
-        <MathGate 
-            isOpen={showMath} 
-            onClose={() => {
-                setShowMath(false);
-                setSelectedReward(null);
-            }} 
-            onSuccess={handleMathSuccess} 
-        />
-
-        {/* Magnets Display Modal */}
-        {showMagnets && (
-            <View className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-6 md:p-12" onClick={() => setShowMagnets(false)}>
-                <View className="bg-white w-full max-w-sm md:max-w-2xl rounded-3xl p-6 md:p-10 shadow-2xl max-h-96 md:max-h-[80vh] overflow-hidden" onClick={(e) => e.stopPropagation()}>
-                    <Text className="text-lg md:text-2xl font-bold mb-4 block">🛒 我的磁贴</Text>
-                    <Text className="text-xs md:text-lg text-slate-400 mb-4 block">点击磁贴可以看它们闪闪发光！</Text>
-                    <View className="grid grid-cols-5 md:grid-cols-8 gap-y-5 gap-x-2 md:gap-x-4 justify-items-center overflow-y-auto max-h-[60vh] md:max-h-[65vh] py-4">
-                        {Array.from({ length: Math.min(user.magnets, 50) }).map((_, i) => (
-                            <View
-                                key={i}
-                                onClick={() => {
-                                    Taro.vibrateShort({ type: 'light' });
-                                    soundService.playEarn();
-                                }}
-                                className="w-11 h-11 sm:w-12 sm:h-12 md:w-16 md:h-16 bg-gradient-to-br from-yellow-300 to-orange-400 rounded-full flex items-center justify-center text-xl sm:text-2xl md:text-4xl shadow-lg shadow-yellow-200/50 active:scale-110 animate-magnet-bounce"
-                                style={{ 
-                                    '--mdel': `${(i % 5) * 0.15 + (i % 3) * 0.1}s`, 
-                                    '--mdur': `${1.2 + (i % 2) * 0.3}s` 
-                                } as React.CSSProperties}
-                            >
-                                <Text>⭐</Text>
-                            </View>
-                        ))}
-                        {user.magnets > 50 && (
-                            <View className="w-full text-center text-slate-400 text-xs mt-2">
-                                <Text>还有 {user.magnets - 50} 个磁贴...</Text>
-                            </View>
-                        )}
-                    </View>
+            {wishPhoto && (
+              <View className="mb-3 text-center">
+                <View className="inline-block text-xs text-red-400 bg-red-50 px-3 py-1 rounded-full border border-red-100 active:scale-95" onClick={() => setWishPhoto(null)}>
+                  <Text>✕ 删除照片</Text>
                 </View>
+              </View>
+            )}
+            <Input className="w-full bg-slate-50 rounded-2xl px-4 py-3 text-sm text-slate-800 border border-slate-200 mb-3"
+              placeholder="给心愿起个名字" value={wishTitle} onInput={(e: any) => setWishTitle(e.detail.value)} maxlength={30} />
+            <Input className="w-full bg-slate-50 rounded-2xl px-4 py-3 text-sm text-slate-800 border border-slate-200 mb-4"
+              placeholder="备注（可选，如店名、尺寸）" value={wishDesc} onInput={(e: any) => setWishDesc(e.detail.value)} maxlength={50} />
+            <Text className="text-xs font-bold text-slate-500 mb-2 block">兑换方式</Text>
+            <View className="flex gap-2 mb-4">
+              {(['magnet', 'starToken'] as const).map(type => (
+                <View key={type} onClick={() => setWishCurrency(type)}
+                  className={classNames('flex-1 py-2.5 rounded-2xl border font-bold text-sm text-center transition-all active:scale-95',
+                    wishCurrency === type ? 'bg-indigo-500 text-white border-indigo-500 shadow-sm' : 'bg-white text-slate-600 border-slate-200')}>
+                  <Text>{type === 'magnet' ? '🧲 磁贴' : '⭐ 许愿星'}</Text>
+                </View>
+              ))}
             </View>
-        )}
+            <Text className="text-xs font-bold text-slate-500 mb-2 block">需要多少{wishCurrency === 'magnet' ? '磁贴' : '许愿星'}？</Text>
+            <Input className="w-full bg-slate-50 rounded-2xl px-4 py-3 text-sm text-slate-800 border border-slate-200 mb-6"
+              type="number" placeholder={wishCurrency === 'magnet' ? '如：50' : '如：2'} value={wishCost} onInput={(e: any) => setWishCost(e.detail.value)} />
+            <View className="flex gap-3">
+              <Button onClick={() => { setShowAddWish(false); resetWishDraft() }} className="flex-1 bg-slate-100 text-slate-600 font-bold rounded-2xl py-3 text-sm"><Text>取消</Text></Button>
+              <Button onClick={saveWish} className="flex-1 bg-indigo-500 text-white font-bold rounded-2xl py-3 text-sm shadow-md shadow-indigo-200"><Text>加入梦想屋</Text></Button>
+            </View>
+          </View>
+        </View>
+      )}
+
+      {/* Reward confirm */}
+      {selectedReward && !showMath && redeemTarget === 'reward' && (
+        <View className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-6" onClick={() => setSelectedReward(null)}>
+          <View className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl text-center" onClick={(e: any) => e.stopPropagation()}>
+            <View className="text-6xl mb-4 w-20 h-20 bg-indigo-50 rounded-full flex items-center justify-center mx-auto"><Text>{selectedReward.icon}</Text></View>
+            <Text className="text-lg font-bold text-slate-800 mb-2 block">确认兑换 {selectedReward.title}？</Text>
+            <Text className="text-slate-500 text-sm mb-6 block">消耗 <Text className="font-bold text-indigo-600">{selectedReward.cost} 磁贴</Text></Text>
+            <View className="flex gap-3 mb-3">
+              <Button onClick={() => setSelectedReward(null)} className="flex-1 bg-slate-100 text-slate-600 font-bold rounded-2xl py-3 text-sm"><Text>再想想</Text></Button>
+              <Button onClick={() => setShowMath(true)} className="flex-1 bg-indigo-500 text-white font-bold rounded-2xl py-3 text-sm shadow-lg shadow-indigo-200"><Text>确认兑换</Text></Button>
+            </View>
+            <Text className="text-xs text-orange-400 bg-orange-50 inline-block px-4 py-1.5 rounded-full border border-orange-100">🔒 需家长验证</Text>
+          </View>
+        </View>
+      )}
+
+      {/* Wish confirm */}
+      {selectedWish && !showMath && redeemTarget === 'wish' && (
+        <View className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-6" onClick={() => setSelectedWish(null)}>
+          <View className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl text-center" onClick={(e: any) => e.stopPropagation()}>
+            {selectedWish.photo ? (
+              <Image src={selectedWish.photo} className="w-24 h-24 rounded-2xl mx-auto mb-4" style={{ objectFit: 'cover' }} />
+            ) : <View className="w-20 h-20 bg-purple-50 rounded-full flex items-center justify-center mx-auto mb-4"><Text className="text-4xl">💭</Text></View>}
+            <Text className="text-lg font-bold text-slate-800 mb-2 block">🎉 实现「{selectedWish.title}」？</Text>
+            <Text className="text-slate-500 text-sm mb-6 block">消耗 <Text className="font-bold text-indigo-600">{selectedWish.costAmount} {selectedWish.currencyType === 'magnet' ? '磁贴 🧲' : '许愿星 ⭐'}</Text></Text>
+            <View className="flex gap-3 mb-3">
+              <Button onClick={() => setSelectedWish(null)} className="flex-1 bg-slate-100 text-slate-600 font-bold rounded-2xl py-3 text-sm"><Text>再等等</Text></Button>
+              <Button onClick={() => setShowMath(true)} className="flex-1 bg-indigo-500 text-white font-bold rounded-2xl py-3 text-sm shadow-lg shadow-indigo-200"><Text>心愿成真！</Text></Button>
+            </View>
+            <Text className="text-xs text-orange-400 bg-orange-50 inline-block px-4 py-1.5 rounded-full border border-orange-100">🔒 需家长验证</Text>
+          </View>
+        </View>
+      )}
+
+      {/* Wish detail */}
+      {detailWish && !selectedWish && (
+        <View className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50" onClick={() => setDetailWish(null)}>
+          <View className="bg-white w-full rounded-t-3xl p-6" onClick={(e: any) => e.stopPropagation()}>
+            <View className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4" />
+            {detailWish.photo && <Image src={detailWish.photo} className="w-full rounded-2xl mb-4" style={{ height: '180px', objectFit: 'cover' }} />}
+            <Text className="text-lg font-bold text-slate-800 block mb-1">{detailWish.title}</Text>
+            {detailWish.description && <Text className="text-slate-500 text-sm block mb-2">{detailWish.description}</Text>}
+            <Text className="text-sm text-indigo-600 font-bold block mb-5">
+              目标：{detailWish.costAmount} {detailWish.currencyType === 'magnet' ? '磁贴 🧲' : '许愿星 ⭐'}
+              {detailWish.status === 'redeemed' && '  ✅ 已实现！'}
+            </Text>
+            <View className="flex gap-3">
+              <Button onClick={() => setDetailWish(null)} className="flex-1 bg-slate-100 text-slate-600 font-bold rounded-2xl py-3 text-sm"><Text>关闭</Text></Button>
+              {detailWish.status === 'active' && (() => {
+                const bal = detailWish.currencyType === 'magnet' ? user.magnets : (user.starTokens || 0)
+                return bal >= detailWish.costAmount
+                  ? <Button onClick={() => initiateWishRedeem(detailWish)} className="flex-1 bg-indigo-500 text-white font-bold rounded-2xl py-3 text-sm shadow-md shadow-indigo-200"><Text>🎉 实现心愿</Text></Button>
+                  : <Button onClick={() => handleDeleteWish(detailWish)} className="flex-1 bg-red-50 text-red-500 font-bold rounded-2xl py-3 text-sm border border-red-100"><Text>删除心愿</Text></Button>
+              })()}
+              {detailWish.status === 'redeemed' && (
+                <Button onClick={() => handleDeleteWish(detailWish)} className="flex-1 bg-red-50 text-red-500 font-bold rounded-2xl py-3 text-sm border border-red-100"><Text>删除</Text></Button>
+              )}
+            </View>
+          </View>
+        </View>
+      )}
+
+      <MathGate isOpen={showMath} onClose={() => { setShowMath(false); setSelectedReward(null); setSelectedWish(null) }} onSuccess={handleMathSuccess} />
     </View>
   )
 }
+
+

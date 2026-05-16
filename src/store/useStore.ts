@@ -48,6 +48,32 @@ export interface Log {
   emotion?: 'happy' | 'normal' | 'sad'; // 记录当时的情绪反思
 }
 
+// 心愿卡 - 照片加入梦想屋
+export interface WishItem {
+  id: string;
+  title: string;
+  description?: string;
+  photo?: string;           // base64 数据 URI，供持久化
+  costAmount: number;
+  currencyType: 'magnet' | 'starToken';
+  status: 'active' | 'redeemed';
+  createdAt: number;
+  redeemedAt?: number;
+}
+
+// 成长时间轴条目
+export type TimelineCategory = 'growth' | 'emotion' | 'family' | 'travel' | 'achievement' | 'moment';
+
+export interface TimelinePost {
+  id: string;
+  text: string;
+  photo?: string;           // base64 数据 URI
+  category: TimelineCategory;
+  tags: string[];
+  createdAt: number;
+  magnetAwarded?: number;   // 该条记录奖励的磁贴数
+}
+
 export interface User {
   name: string;
   avatar?: string;
@@ -66,14 +92,16 @@ interface StoreState {
   tasks: Task[];
   rewards: Reward[];
   logs: Log[];
+  wishItems: WishItem[];
+  timelinePosts: TimelinePost[];
   
   // Actions
   updateProfile: (name: string, avatar: string) => void;
   addMagnets: (amount: number, description: string, type: Log['type'], emotion?: Log['emotion']) => void;
   spendMagnets: (amount: number, description: string) => boolean;
-  spendStarTokens: (amount: number, description: string) => boolean; // 花费许愿星
-  addStarTokens: (amount: number, description: string) => void; // 增加许愿星
-  claimMilestone: (milestoneId: string, tokenReward: number) => void; // 领取里程碑奖励
+  spendStarTokens: (amount: number, description: string) => boolean;
+  addStarTokens: (amount: number, description: string) => void;
+  claimMilestone: (milestoneId: string, tokenReward: number) => void;
   toggleTask: (taskId: string, emotion?: Log['emotion']) => void;
   toggleTaskActive: (taskId: string) => void;
   checkDailyReset: () => void;
@@ -83,6 +111,19 @@ interface StoreState {
   // 月度任务 Actions
   toggleMonthlyTask: (taskId: string, emotion?: Log['emotion']) => void;
   checkMonthlyReset: () => void;
+  
+  // 心愿卡 Actions
+  addWishItem: (item: Omit<WishItem, 'id' | 'createdAt' | 'status'>) => void;
+  updateWishItem: (id: string, updates: Partial<WishItem>) => void;
+  deleteWishItem: (id: string) => void;
+  redeemWishItem: (id: string) => boolean;
+  
+  // 成长记录 Actions
+  addTimelinePost: (post: Omit<TimelinePost, 'id' | 'createdAt'>) => void;
+  deleteTimelinePost: (id: string) => void;
+  
+  // 勋章自动解锁
+  checkAndUnlockBadges: () => void;
   
   // Admin Actions
   addTask: (task: Partial<Task>) => void;
@@ -167,6 +208,8 @@ export const useStore = create<StoreState>()(
       tasks: initialTasks,
       rewards: initialRewards,
       logs: [],
+      wishItems: [],
+      timelinePosts: [],
 
       updateProfile: (name, avatar) => {
         set(state => ({
@@ -557,6 +600,153 @@ export const useStore = create<StoreState>()(
         if (type === 'tasks') set({ tasks: data });
         if (type === 'rewards') set({ rewards: data });
         if (type === 'logs') set({ logs: data });
+      },
+
+      // ---- 心愿卡 ----
+      addWishItem: (item) => {
+        set(s => ({
+          wishItems: [{
+            ...item,
+            id: Date.now().toString(),
+            createdAt: Date.now(),
+            status: 'active' as const
+          }, ...s.wishItems]
+        }))
+      },
+
+      updateWishItem: (id, updates) => {
+        set(s => ({
+          wishItems: s.wishItems.map(w => w.id === id ? { ...w, ...updates } : w)
+        }))
+      },
+
+      deleteWishItem: (id) => {
+        set(s => ({ wishItems: s.wishItems.filter(w => w.id !== id) }))
+      },
+
+      redeemWishItem: (id) => {
+        const { wishItems, user } = get()
+        const wish = wishItems.find(w => w.id === id)
+        if (!wish || wish.status !== 'active') return false
+
+        if (wish.currencyType === 'magnet') {
+          if (user.magnets < wish.costAmount) return false
+          set(s => ({
+            user: { ...s.user, magnets: s.user.magnets - wish.costAmount },
+            wishItems: s.wishItems.map(w => w.id === id
+              ? { ...w, status: 'redeemed' as const, redeemedAt: Date.now() }
+              : w
+            ),
+            logs: [{
+              id: Date.now().toString(),
+              type: 'spend' as const,
+              amount: -wish.costAmount,
+              description: `心愿实现: ${wish.title}`,
+              timestamp: Date.now()
+            }, ...s.logs]
+          }))
+        } else {
+          if ((user.starTokens || 0) < wish.costAmount) return false
+          set(s => ({
+            user: { ...s.user, starTokens: (s.user.starTokens || 0) - wish.costAmount },
+            wishItems: s.wishItems.map(w => w.id === id
+              ? { ...w, status: 'redeemed' as const, redeemedAt: Date.now() }
+              : w
+            ),
+            logs: [{
+              id: Date.now().toString(),
+              type: 'spend' as const,
+              amount: -wish.costAmount,
+              description: `心愿实现(⭐): ${wish.title}`,
+              timestamp: Date.now()
+            }, ...s.logs]
+          }))
+        }
+
+        setTimeout(() => get().checkAndUnlockBadges(), 100)
+        return true
+      },
+
+      // ---- 成长记录 ----
+      addTimelinePost: (post) => {
+        const newPost: TimelinePost = {
+          ...post,
+          id: Date.now().toString(),
+          createdAt: Date.now()
+        }
+        set(s => ({ timelinePosts: [newPost, ...s.timelinePosts] }))
+
+        // 奖励磁贴（如有）
+        if (post.magnetAwarded && post.magnetAwarded > 0) {
+          get().addMagnets(post.magnetAwarded, `成长记录: ${post.text.slice(0, 20)}`, 'magnet-moment')
+        }
+
+        setTimeout(() => get().checkAndUnlockBadges(), 100)
+      },
+
+      deleteTimelinePost: (id) => {
+        const post = get().timelinePosts.find(p => p.id === id)
+        if (!post) return
+        set(s => ({ timelinePosts: s.timelinePosts.filter(p => p.id !== id) }))
+        // 如有磁贴奖励则撤回
+        if (post.magnetAwarded && post.magnetAwarded > 0) {
+          set(s => ({
+            user: { ...s.user, magnets: Math.max(0, s.user.magnets - post.magnetAwarded!) }
+          }))
+        }
+      },
+
+      // ---- 勋章自动解锁 ----
+      checkAndUnlockBadges: () => {
+        const { user, tasks, timelinePosts, wishItems, logs } = get()
+        const unlocked = new Set(user.unlockedBadges || [])
+        const toAdd: string[] = []
+
+        const add = (id: string) => { if (!unlocked.has(id)) toAdd.push(id) }
+
+        // badge-streak: 连续 7 天
+        if (user.streak >= 7) add('badge-streak')
+
+        // badge-monthly: 任意月度目标达成
+        if (tasks.some(t => t.type === 'monthly' && (t.monthlyProgress || 0) >= (t.targetDays || 20)))
+          add('badge-monthly')
+
+        // badge-dreamer: 首次心愿兑换
+        if (wishItems.some(w => w.status === 'redeemed')) add('badge-dreamer')
+
+        // badge-recorder: 10 条成长记录
+        if (timelinePosts.length >= 10) add('badge-recorder')
+
+        // badge-homerun: 3 次全垒打
+        if (user.homeRuns >= 3) add('badge-homerun')
+
+        // badge-courage: 心情转换 5 次
+        if (logs.filter(l => l.type === 'mood').length >= 5) add('badge-courage')
+
+        // badge-wisdom: 5 条成长/阅读类记录
+        if (timelinePosts.filter(p =>
+          p.category === 'growth' || p.tags.some(t => ['阅读', '学习', '读书'].includes(t))
+        ).length >= 5) add('badge-wisdom')
+
+        // badge-autonomy: 累计完成 30 个任务
+        if (user.totalTasksCompleted >= 30) add('badge-autonomy')
+
+        // badge-justice: 3 条家庭/分享类记录
+        if (timelinePosts.filter(p =>
+          p.category === 'family' || p.tags.some(t => ['分享', '帮助', '关心'].includes(t))
+        ).length >= 3) add('badge-justice')
+
+        // badge-vitality: 完成第一次全垒打
+        if (user.homeRuns >= 1) add('badge-vitality')
+
+        if (toAdd.length > 0) {
+          set(s => ({
+            user: {
+              ...s.user,
+              unlockedBadges: [...new Set([...(s.user.unlockedBadges || []), ...toAdd])]
+            }
+          }))
+        }
       }
     }),
     {

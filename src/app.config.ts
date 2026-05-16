@@ -4,13 +4,14 @@ export default defineAppConfig({
   pages: [
     'pages/home/index',
     'pages/shop/index',
-    'pages/moments/index',
+    'pages/records/index',
+    'pages/badges/index',
     'pages/profile/index'
   ],
   window: {
     backgroundTextStyle: 'light',
     navigationBarBackgroundColor: '#eff6ff',
-    navigationBarTitleText: '磁贴成长纪',
+    navigationBarTitleText: '星愿成长纪',
     navigationBarTextStyle: 'black',
     backgroundColor: '#eff6ff'
   },
@@ -22,7 +23,7 @@ export default defineAppConfig({
     list: [
       {
         pagePath: 'pages/home/index',
-        text: '首页',
+        text: '今日',
         iconPath: './assets/icons/home.png',
         selectedIconPath: './assets/icons/home-active.png'
       },
@@ -33,14 +34,20 @@ export default defineAppConfig({
         selectedIconPath: './assets/icons/shop-active.png'
       },
       {
-        pagePath: 'pages/moments/index',
-        text: '美好',
+        pagePath: 'pages/records/index',
+        text: '记录',
         iconPath: './assets/icons/camera.png',
         selectedIconPath: './assets/icons/camera-active.png'
       },
       {
+        pagePath: 'pages/badges/index',
+        text: '勋章',
+        iconPath: './assets/icons/chart.png',
+        selectedIconPath: './assets/icons/chart-active.png'
+      },
+      {
         pagePath: 'pages/profile/index',
-        text: '我的',
+        text: '家长',
         iconPath: './assets/icons/user.png',
         selectedIconPath: './assets/icons/user-active.png'
       }
