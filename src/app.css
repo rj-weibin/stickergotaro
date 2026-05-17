@@ -3,6 +3,13 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Fix: Taro H5 initial tab page doesn't get taro_tabbar_page class,
+   causing it to be hidden by Taro's router CSS rule.
+   This ensures the first page (Home) stays visible when it's the active tab. */
+.taro_router > .taro_page.taro_page_show.taro_page_stationed:not(.taro_page_shade):first-child {
+  display: block !important;
+}
+
 page {
   font-size: 28px;
   background-color: #eff6ff;
