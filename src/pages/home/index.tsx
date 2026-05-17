@@ -24,6 +24,8 @@ export default function Home() {
   const [showTaskDraft, setShowTaskDraft] = useState(false)
   const [reflectionTask, setReflectionTask] = useState<{ id: string, title: string, isMonthly: boolean } | null>(null)
   const [reflectionEmotion, setReflectionEmotion] = useState<Log['emotion']>(undefined)
+  const [reflectionDone, setReflectionDone] = useState(false)
+  const [pendingReward, setPendingReward] = useState(0)
   
   // 按类型过滤任务
   const allDailyTasks = useMemo(() => tasks.filter(t => t.type === 'daily'), [tasks])
@@ -56,18 +58,31 @@ export default function Home() {
     setReflectionEmotion(undefined)
   }
 
-  const submitTaskReflection = () => {
+  const submitTaskReflection = (emotion: Log['emotion']) => {
     if (!reflectionTask) return
-    
     if (reflectionTask.isMonthly) {
-        toggleMonthlyTask(reflectionTask.id, reflectionEmotion)
+        toggleMonthlyTask(reflectionTask.id, emotion)
     } else {
-        toggleTask(reflectionTask.id, reflectionEmotion)
+        toggleTask(reflectionTask.id, emotion)
     }
     FeedbackService.showTaskComplete(reflectionTask.id)
-    
-    setReflectionTask(null)
-    setReflectionEmotion(undefined)
+  }
+
+  const handleReflectAndReward = (emotion: Log['emotion']) => {
+    if (!reflectionTask) return
+    const task = tasks.find(t => t.id === reflectionTask.id)
+    const reward = task?.magnetReward || 1
+    vibrate('medium')
+    submitTaskReflection(emotion)
+    setReflectionEmotion(emotion)
+    setReflectionDone(true)
+    setPendingReward(reward)
+    setTimeout(() => {
+      setReflectionTask(null)
+      setReflectionDone(false)
+      setPendingReward(0)
+      setReflectionEmotion(undefined)
+    }, 1800)
   }
   
   const handleMoodConvert = (moodLabel: string) => {
@@ -448,67 +463,54 @@ export default function Home() {
         </View>
       )}
 
-      {/* Phase 2: Reflective Feedback Modal */}
+      {/* Task Completion Reflection Modal */}
       {reflectionTask && (
-        <View className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <View className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setReflectionTask(null)} />
-          <View className="bg-white/90 backdrop-blur-xl w-full max-w-sm rounded-3xl p-6 shadow-2xl relative animate-[pop-in_0.3s_ease-out] border border-white">
-            <View className="absolute top-0 right-0 w-32 h-32 bg-indigo-200/50 rounded-full blur-2xl -z-10 pointer-events-none" />
-            
-            <Text className="text-xl font-black text-center text-slate-800 block mb-2">🎉 任务完成</Text>
-            <Text className="text-center text-indigo-500 font-bold block mb-6">{reflectionTask.title}</Text>
-            
-            <View className="bg-white/60 rounded-2xl p-4 mb-6 shadow-sm border border-slate-100">
-                <Text className="text-sm font-bold text-slate-700 block mb-4 text-center">做完这件事，你觉得怎么样？</Text>
-                <View className="flex flex-row justify-around gap-2">
-                    {[
-                        { id: 'happy', icon: '🤩', label: '完成任务后很兴奋', color: 'text-yellow-500' },
-                        { id: 'sad', icon: '😫', label: '这个任务很难', color: 'text-blue-500' }
-                    ].map(mood => (
-                        <View 
-                            key={mood.id}
-                            onClick={() => setReflectionEmotion(mood.id as any)}
-                            className={classNames(
-                                "flex flex-col items-center justify-center p-3 rounded-xl transition-all flex-1",
-                                reflectionEmotion === mood.id 
-                                    ? "bg-indigo-50 scale-105 shadow-sm border border-indigo-200" 
-                                    : "bg-white opacity-80"
-                            )}
-                        >
-                            <Text className="text-3xl mb-2">{mood.icon}</Text>
-                            <Text className={classNames(
-                                "text-xs font-bold text-center", 
-                                mood.color
-                            )}>{mood.label}</Text>
-                        </View>
-                    ))}
-                </View>
-            </View>
+        <View className="fixed inset-0 z-[100] flex items-center justify-center p-4 animate-fade-in">
+          <View className="absolute inset-0 bg-slate-900/70 backdrop-blur-sm" onClick={() => !reflectionDone && setReflectionTask(null)} />
 
-            <View className="flex flex-row gap-3">
-                <Button 
-                    className="flex-1 bg-slate-100 text-slate-500 text-sm py-3 rounded-2xl font-bold shadow-sm"
-                    onClick={() => setReflectionTask(null)}
-                >
-                    稍后再说
-                </Button>
-                <Button 
-                    className={classNames(
-                        "flex-1 text-white text-sm py-3 rounded-2xl font-bold shadow-[0_4px_12px_rgba(99,102,241,0.3)] transition-all",
-                        reflectionEmotion ? "bg-gradient-to-r from-indigo-500 to-purple-500 active:scale-95" : "bg-slate-300 opacity-50"
-                    )}
-                    onClick={() => {
-                        if(reflectionEmotion) {
-                            submitTaskReflection();
-                        } else {
-                            Taro.showToast({ title: '要先选择一个心情哦', icon: 'none' });
-                        }
-                    }}
-                >
-                    领取奖励!
-                </Button>
+          {!reflectionDone ? (
+            /* Phase 1: Emotion choice */
+            <View className="relative bg-white w-full max-w-xs rounded-3xl p-6 shadow-2xl animate-scale-in overflow-hidden">
+              <View className="absolute top-0 right-0 w-24 h-24 bg-indigo-100/60 rounded-full blur-2xl" />
+              <Text className="text-xl font-black text-center text-slate-800 block mb-1">✅ 任务完成！</Text>
+              <Text className="text-center text-indigo-500 font-bold text-sm block mb-5">{reflectionTask.title}</Text>
+              <Text className="text-center text-xs text-slate-400 font-bold mb-3 block">做完之后，感觉怎么样？</Text>
+              <View className="flex gap-3 mb-5">
+                <View onClick={() => handleReflectAndReward('sad')}
+                  className="flex-1 bg-gradient-to-b from-blue-50 to-indigo-100 border-2 border-indigo-200 rounded-2xl p-4 flex flex-col items-center press-spring">
+                  <Text className="text-4xl mb-2">💪</Text>
+                  <Text className="text-xs font-bold text-indigo-600 text-center">这很难</Text>
+                  <Text className="text-xs font-bold text-indigo-600 text-center">但我做到了！</Text>
+                </View>
+                <View onClick={() => handleReflectAndReward('happy')}
+                  className="flex-1 bg-gradient-to-b from-amber-50 to-orange-100 border-2 border-amber-300 rounded-2xl p-4 flex flex-col items-center press-spring">
+                  <Text className="text-4xl mb-2">🤩</Text>
+                  <Text className="text-xs font-bold text-amber-600 text-center">超级爽</Text>
+                  <Text className="text-xs font-bold text-amber-600 text-center">喜欢这个！</Text>
+                </View>
+              </View>
+              <View onClick={() => setReflectionTask(null)} className="text-center py-1 press-spring">
+                <Text className="text-xs text-slate-400">稍后再说</Text>
+              </View>
             </View>
-          </View>
+          ) : (
+            /* Phase 2: Celebration */
+            <View className="relative flex flex-col items-center">
+              <Text className="animate-confetti-ul" style={{ position: 'absolute', top: 0, left: '50%', fontSize: '22px' }}>⭐</Text>
+              <Text className="animate-confetti-ur" style={{ position: 'absolute', top: 0, left: '50%', fontSize: '22px' }}>🌟</Text>
+              <Text className="animate-confetti-l" style={{ position: 'absolute', top: '20px', left: '50%', fontSize: '18px' }}>✨</Text>
+              <Text className="animate-confetti-r" style={{ position: 'absolute', top: '20px', left: '50%', fontSize: '18px' }}>🎉</Text>
+              <Text className="animate-confetti-u" style={{ position: 'absolute', top: 0, left: '50%', fontSize: '22px' }}>🧲</Text>
+
+              <View className="bg-white rounded-3xl px-10 py-8 flex flex-col items-center shadow-2xl animate-bounce-in">
+                <Text className="text-6xl mb-3">{reflectionEmotion === 'happy' ? '🤩' : '💪'}</Text>
+                <Text className="text-2xl font-black text-slate-800 mb-3">太棒了！</Text>
+                <View className="bg-gradient-to-r from-indigo-500 to-purple-600 px-8 py-3 rounded-full shadow-lg shadow-indigo-200">
+                  <Text className="text-white font-black text-2xl">+{pendingReward} 🧲</Text>
+                </View>
+              </View>
+            </View>
+          )}
         </View>
       )}
 

@@ -125,23 +125,56 @@ function BadgeCard({ def, unlocked, store }: { def: BadgeDef; unlocked: boolean;
     <View
       onClick={showDetail}
       className={classNames(
-        'rounded-3xl p-4 border card-interactive animate-card-enter',
+        'rounded-3xl border card-interactive animate-card-enter overflow-hidden relative',
         unlocked
-          ? `bg-gradient-to-br ${def.bgGradient} border-white shadow-md`
+          ? `bg-gradient-to-br ${def.bgGradient} border-white/80 shadow-lg`
           : 'bg-white border-slate-100 shadow-sm'
       )}
+      style={{ padding: '16px 12px 14px' }}
     >
-      {/* Icon */}
-      <View className={classNames(
-        'w-14 h-14 rounded-2xl flex items-center justify-center text-3xl mb-3 mx-auto',
-        unlocked ? 'bg-white/60 shadow-sm' : 'bg-slate-100'
-      )}>
-        <Text className={unlocked ? '' : 'opacity-40'}>{def.icon}</Text>
+      {/* Shine overlay for unlocked badges */}
+      {unlocked && (
+        <View
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background: 'linear-gradient(135deg, rgba(255,255,255,0.35) 0%, transparent 50%, rgba(255,255,255,0.08) 100%)',
+            borderRadius: 'inherit'
+          }}
+        />
+      )}
+
+      {/* Decorative ring + icon */}
+      <View className="flex justify-center mb-3">
+        <View
+          className={classNames(
+            'flex items-center justify-center rounded-full relative',
+            unlocked ? 'shadow-md' : ''
+          )}
+          style={{
+            width: '64px', height: '64px',
+            background: unlocked
+              ? 'linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.5))'
+              : '#f1f5f9',
+            boxShadow: unlocked ? `0 2px 12px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.8)` : undefined,
+            border: unlocked ? '2px solid rgba(255,255,255,0.9)' : '2px solid #e2e8f0',
+          }}
+        >
+          <Text style={{ fontSize: '30px', lineHeight: 1 }} className={unlocked ? '' : 'opacity-35'}>{def.icon}</Text>
+          {/* Gold sparkle for unlocked */}
+          {unlocked && (
+            <View
+              className="absolute"
+              style={{ top: '-4px', right: '-4px', fontSize: '14px', lineHeight: 1 }}
+            >
+              <Text>✨</Text>
+            </View>
+          )}
+        </View>
       </View>
 
       {/* Title */}
       <Text className={classNames(
-        'font-bold text-sm block text-center mb-1',
+        'font-bold text-sm block text-center mb-2',
         unlocked ? def.color : 'text-slate-400'
       )}>
         {def.title}
@@ -150,13 +183,16 @@ function BadgeCard({ def, unlocked, store }: { def: BadgeDef; unlocked: boolean;
       {/* Unlocked badge or progress */}
       {unlocked ? (
         <View className="flex justify-center">
-          <View className="bg-white/70 px-2 py-0.5 rounded-full">
+          <View
+            className="px-3 py-0.5 rounded-full"
+            style={{ background: 'rgba(255,255,255,0.7)', border: '1px solid rgba(255,255,255,0.9)' }}
+          >
             <Text className="text-xs font-bold text-emerald-600">✓ 已获得</Text>
           </View>
         </View>
       ) : (
         <>
-          <View className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden mb-1">
+          <View className="w-full bg-slate-100 rounded-full overflow-hidden mb-1" style={{ height: '6px' }}>
             <View
               className="h-full bg-gradient-to-r from-indigo-400 to-purple-400 rounded-full transition-all duration-500"
               style={{ width: `${pct}%` }}

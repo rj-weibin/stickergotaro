@@ -1,5 +1,5 @@
 import { View as TaroView, Text as TaroText, Button as TaroButton, Textarea as TaroTextarea, Input as TaroInput } from '@tarojs/components'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useStore, Task, Reward } from '../../store/useStore'
 import { FeedbackService } from '../../store/feedback.service'
 import classNames from 'classnames'
@@ -60,9 +60,25 @@ export default function Profile() {
   const handleGateSuccess = () => {
     if (pendingTarget) {
       setMode(pendingTarget)
+      // Push history so swipe-back/Android back returns to 'view' mode
+      if (typeof window !== 'undefined') {
+        window.history.pushState({ profileMode: pendingTarget }, '', window.location.href)
+      }
       setPendingTarget(null)
     }
   }
+
+  // Back button / swipe-back: return to 'view' mode from sub-modes
+  useEffect(() => {
+    const handlePop = () => {
+      if (mode !== 'view') {
+        setMode('view')
+        setIsReorderMode(false)
+      }
+    }
+    window.addEventListener('popstate', handlePop)
+    return () => window.removeEventListener('popstate', handlePop)
+  }, [mode])
 
   // Task handlers
   const openAddTask = () => {
@@ -401,13 +417,16 @@ export default function Profile() {
 
             {/* Edit Task Modal */}
             {showEditModal && editingTask && (
-                <View className="fixed inset-0 bg-black/50 flex items-center justify-center p-6 md:p-12 z-50 overflow-y-auto" onClick={() => { setShowEditModal(false); setEditingTask(null); }}>
-                    <View className="bg-white w-full max-w-sm md:max-w-lg rounded-3xl p-6 md:p-10 shadow-2xl max-h-[90vh] overflow-y-auto box-border" onClick={(e) => e.stopPropagation()}>
-                        <Text className="text-lg md:text-2xl font-bold mb-4 block">{editingTask.id ? '编辑约定' : '添加约定'}</Text>
+                <View className="fixed inset-0 z-50 animate-fade-in" onClick={() => { setShowEditModal(false); setEditingTask(null); }}>
+                    <View className="absolute inset-0 bg-black/50" />
+                    <View className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-2xl max-h-[90vh] overflow-y-auto animate-slide-up" onClick={(e: any) => e.stopPropagation()}>
+                        <View className="w-10 h-1 bg-slate-200 rounded-full mx-auto mt-4 mb-4" />
+                        <View className="px-6 pb-8">
+                        <Text className="text-lg font-bold mb-4 block">{editingTask.id ? '编辑约定' : '添加约定'}</Text>
 
                         {/* 任务类型选择 */}
                         <View className="mb-4">
-                            <Text className="text-xs md:text-base font-bold text-slate-500 mb-2 block">约定类型</Text>
+                            <Text className="text-xs font-bold text-slate-500 mb-2 block">约定类型</Text>
                             <View className="flex gap-2">
                                 <View 
                                     onClick={() => setEditingTask({ ...editingTask, type: 'daily', dailyLimit: 1 })}
@@ -418,9 +437,7 @@ export default function Profile() {
                                             : "bg-slate-50 border-slate-200"
                                     )}
                                 >
-                                    <Text className={editingTask.type === 'daily' ? "text-blue-600 font-bold md:text-lg" : "text-slate-400 md:text-lg"}>
-                                        ⚡ 每日任务
-                                    </Text>
+                                    <Text className={editingTask.type === 'daily' ? "text-blue-600 font-bold" : "text-slate-400"}>⚡ 每日任务</Text>
                                 </View>
                                 <View 
                                     onClick={() => setEditingTask({ ...editingTask, type: 'monthly', targetDays: 20, bonusReward: 10 })}
@@ -431,59 +448,62 @@ export default function Profile() {
                                             : "bg-slate-50 border-slate-200"
                                     )}
                                 >
-                                    <Text className={editingTask.type === 'monthly' ? "text-emerald-600 font-bold md:text-lg" : "text-slate-400 md:text-lg"}>
-                                        🏆 月度打卡
-                                    </Text>
+                                    <Text className={editingTask.type === 'monthly' ? "text-emerald-600 font-bold" : "text-slate-400"}>🏆 月度打卡</Text>
                                 </View>
                             </View>
                         </View>
 
                         <View className="mb-4">
-                            <Text className="text-xs md:text-base font-bold text-slate-500 mb-2 block">任务图标</Text>
-                            <Input 
-                                className="w-full bg-slate-50 border border-slate-100 rounded-xl p-3 md:p-4 text-sm md:text-lg"
-                                value={editingTask.icon}
-                                onInput={(e) => setEditingTask({ ...editingTask, icon: e.detail.value })}
+                            <Text className="text-xs font-bold text-slate-500 mb-2 block">任务图标</Text>
+                            <input
+                                className="w-full bg-slate-50 border border-slate-100 rounded-xl p-3 text-sm block"
+                                style={{ outline: 'none', boxSizing: 'border-box' }}
+                                defaultValue={editingTask.icon}
+                                onChange={(e: any) => setEditingTask({ ...editingTask, icon: e.target.value })}
                                 placeholder="输入emoji图标"
                             />
                         </View>
                         
                         <View className="mb-4">
-                            <Text className="text-xs md:text-base font-bold text-slate-500 mb-2 block">任务名称</Text>
-                            <Input 
-                                className="w-full bg-slate-50 border border-slate-100 rounded-xl p-3 md:p-4 text-sm md:text-lg"
-                                value={editingTask.title}
-                                onInput={(e) => setEditingTask({ ...editingTask, title: e.detail.value })}
+                            <Text className="text-xs font-bold text-slate-500 mb-2 block">任务名称</Text>
+                            <input
+                                className="w-full bg-slate-50 border border-slate-100 rounded-xl p-3 text-sm block"
+                                style={{ outline: 'none', boxSizing: 'border-box' }}
+                                defaultValue={editingTask.title}
+                                onChange={(e: any) => setEditingTask({ ...editingTask, title: e.target.value })}
                                 placeholder="例如：吃饭香香"
                             />
                         </View>
                         
                         <View className="mb-4">
-                            <Text className="text-xs md:text-base font-bold text-slate-500 mb-2 block">
+                            <Text className="text-xs font-bold text-slate-500 mb-2 block">
                                 {editingTask.type === 'daily' ? '磁贴奖励（每次）' : '磁贴奖励（每天）'}
                             </Text>
-                            <Input 
+                            <input
                                 type="number"
-                                className="w-full bg-slate-50 border border-slate-100 rounded-xl p-3 md:p-4 text-sm md:text-lg"
-                                value={editingTask.magnetReward !== undefined ? String(editingTask.magnetReward) : ''}
-                                onInput={(e) => {
-                                  const val = e.detail.value
+                                inputMode="numeric"
+                                className="w-full bg-slate-50 border border-slate-100 rounded-xl p-3 text-sm block"
+                                style={{ outline: 'none', boxSizing: 'border-box' }}
+                                defaultValue={editingTask.magnetReward !== undefined ? String(editingTask.magnetReward) : ''}
+                                onChange={(e: any) => {
+                                  const val = e.target.value
                                   setEditingTask({ ...editingTask, magnetReward: val === '' ? undefined : Number(val) })
                                 }}
                                 placeholder="请输入磁贴奖励数量"
                             />
                         </View>
                         
-                        {/* 每日任务特有字段 */}
                         {editingTask.type === 'daily' && (
                             <View className="mb-6">
-                                <Text className="text-xs md:text-base font-bold text-slate-500 mb-2 block">每日最多完成次数</Text>
-                                <Input 
+                                <Text className="text-xs font-bold text-slate-500 mb-2 block">每日最多完成次数</Text>
+                                <input
                                     type="number"
-                                    className="w-full bg-slate-50 border border-slate-100 rounded-xl p-3 md:p-4 text-sm md:text-lg"
-                                    value={editingTask.dailyLimit !== undefined ? String(editingTask.dailyLimit) : ''}
-                                    onInput={(e) => {
-                                      const val = e.detail.value
+                                    inputMode="numeric"
+                                    className="w-full bg-slate-50 border border-slate-100 rounded-xl p-3 text-sm block"
+                                    style={{ outline: 'none', boxSizing: 'border-box' }}
+                                    defaultValue={editingTask.dailyLimit !== undefined ? String(editingTask.dailyLimit) : ''}
+                                    onChange={(e: any) => {
+                                      const val = e.target.value
                                       setEditingTask({ ...editingTask, dailyLimit: val === '' ? undefined : Number(val) })
                                     }}
                                     placeholder="请输入每日最多完成次数"
@@ -491,17 +511,18 @@ export default function Profile() {
                             </View>
                         )}
                         
-                        {/* 月度任务特有字段 */}
                         {editingTask.type === 'monthly' && (
                             <>
                                 <View className="mb-4">
-                                    <Text className="text-xs md:text-base font-bold text-slate-500 mb-2 block">目标天数</Text>
-                                    <Input 
+                                    <Text className="text-xs font-bold text-slate-500 mb-2 block">目标天数</Text>
+                                    <input
                                         type="number"
-                                        className="w-full bg-slate-50 border border-slate-100 rounded-xl p-3 md:p-4 text-sm md:text-lg"
-                                        value={editingTask.targetDays !== undefined ? String(editingTask.targetDays) : ''}
-                                        onInput={(e) => {
-                                          const val = e.detail.value
+                                        inputMode="numeric"
+                                        className="w-full bg-slate-50 border border-slate-100 rounded-xl p-3 text-sm block"
+                                        style={{ outline: 'none', boxSizing: 'border-box' }}
+                                        defaultValue={editingTask.targetDays !== undefined ? String(editingTask.targetDays) : ''}
+                                        onChange={(e: any) => {
+                                          const val = e.target.value
                                           setEditingTask({ ...editingTask, targetDays: val === '' ? undefined : Number(val) })
                                         }}
                                         placeholder="例如：20天"
@@ -509,13 +530,15 @@ export default function Profile() {
                                 </View>
                                 
                                 <View className="mb-6">
-                                    <Text className="text-xs md:text-base font-bold text-slate-500 mb-2 block">达成奖励（额外磁贴）</Text>
-                                    <Input 
+                                    <Text className="text-xs font-bold text-slate-500 mb-2 block">达成奖励（额外磁贴）</Text>
+                                    <input
                                         type="number"
-                                        className="w-full bg-slate-50 border border-slate-100 rounded-xl p-3 md:p-4 text-sm md:text-lg"
-                                        value={editingTask.bonusReward !== undefined ? String(editingTask.bonusReward) : ''}
-                                        onInput={(e) => {
-                                          const val = e.detail.value
+                                        inputMode="numeric"
+                                        className="w-full bg-slate-50 border border-slate-100 rounded-xl p-3 text-sm block"
+                                        style={{ outline: 'none', boxSizing: 'border-box' }}
+                                        defaultValue={editingTask.bonusReward !== undefined ? String(editingTask.bonusReward) : ''}
+                                        onChange={(e: any) => {
+                                          const val = e.target.value
                                           setEditingTask({ ...editingTask, bonusReward: val === '' ? undefined : Number(val) })
                                         }}
                                         placeholder="达成目标后的额外奖励"
@@ -524,69 +547,82 @@ export default function Profile() {
                             </>
                         )}
                         
-                        <Button onClick={saveTask} className="w-full bg-pink-500 text-white rounded-xl font-bold py-3 md:py-4 md:text-xl shadow-lg active:scale-95">保存约定</Button>
+                        <View onClick={saveTask} className="w-full bg-pink-500 text-white rounded-xl font-bold flex items-center justify-center shadow-lg press-spring" style={{ height: '48px' }}>
+                            <Text>保存约定</Text>
+                        </View>
+                        </View>
                     </View>
                 </View>
             )}
 
             {/* Edit Reward Modal */}
             {showEditModal && editingReward && (
-                <View className="fixed inset-0 bg-black/50 flex items-center justify-center p-6 md:p-12 z-50 overflow-y-auto" onClick={() => { setShowEditModal(false); setEditingReward(null); }}>
-                    <View className="bg-white w-full max-w-sm md:max-w-lg rounded-3xl p-6 md:p-10 shadow-2xl max-h-[90vh] overflow-y-auto box-border" onClick={(e) => e.stopPropagation()}>
-                        <Text className="text-lg md:text-2xl font-bold mb-4 block">{editingReward.id ? '编辑奖励' : '添加奖励'}</Text>
+                <View className="fixed inset-0 z-50 animate-fade-in" onClick={() => { setShowEditModal(false); setEditingReward(null); }}>
+                    <View className="absolute inset-0 bg-black/50" />
+                    <View className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-2xl max-h-[90vh] overflow-y-auto animate-slide-up" onClick={(e: any) => e.stopPropagation()}>
+                        <View className="w-10 h-1 bg-slate-200 rounded-full mx-auto mt-4 mb-4" />
+                        <View className="px-6 pb-8">
+                        <Text className="text-lg font-bold mb-4 block">{editingReward.id ? '编辑奖励' : '添加奖励'}</Text>
 
                         <View className="mb-4">
-                            <Text className="text-xs md:text-base font-bold text-slate-500 mb-2 block">奖励图标</Text>
-                            <Input 
-                                className="w-full bg-slate-50 border border-slate-100 rounded-xl p-3 md:p-4 text-sm md:text-lg"
-                                value={editingReward.icon}
-                                onInput={(e) => setEditingReward({ ...editingReward, icon: e.detail.value })}
+                            <Text className="text-xs font-bold text-slate-500 mb-2 block">奖励图标</Text>
+                            <input
+                                className="w-full bg-slate-50 border border-slate-100 rounded-xl p-3 text-sm block"
+                                style={{ outline: 'none', boxSizing: 'border-box' }}
+                                defaultValue={editingReward.icon}
+                                onChange={(e: any) => setEditingReward({ ...editingReward, icon: e.target.value })}
                                 placeholder="输入emoji图标"
                             />
                         </View>
                         
                         <View className="mb-4">
-                            <Text className="text-xs md:text-base font-bold text-slate-500 mb-2 block">奖励名称</Text>
-                            <Input 
-                                className="w-full bg-slate-50 border border-slate-100 rounded-xl p-3 md:p-4 text-sm md:text-lg"
-                                value={editingReward.title}
-                                onInput={(e) => setEditingReward({ ...editingReward, title: e.detail.value })}
+                            <Text className="text-xs font-bold text-slate-500 mb-2 block">奖励名称</Text>
+                            <input
+                                className="w-full bg-slate-50 border border-slate-100 rounded-xl p-3 text-sm block"
+                                style={{ outline: 'none', boxSizing: 'border-box' }}
+                                defaultValue={editingReward.title}
+                                onChange={(e: any) => setEditingReward({ ...editingReward, title: e.target.value })}
                                 placeholder="例如：玩一会手机"
                             />
                         </View>
                         
                         <View className="mb-4">
-                            <Text className="text-xs md:text-base font-bold text-slate-500 mb-2 block">磁贴花费</Text>
-                            <Input 
+                            <Text className="text-xs font-bold text-slate-500 mb-2 block">磁贴花费</Text>
+                            <input
                                 type="number"
-                                className="w-full bg-slate-50 border border-slate-100 rounded-xl p-3 md:p-4 text-sm md:text-lg"
-                                value={editingReward.cost !== undefined ? String(editingReward.cost) : ''}
-                                onInput={(e) => {
-                                  const val = e.detail.value
+                                inputMode="numeric"
+                                className="w-full bg-slate-50 border border-slate-100 rounded-xl p-3 text-sm block"
+                                style={{ outline: 'none', boxSizing: 'border-box' }}
+                                defaultValue={editingReward.cost !== undefined ? String(editingReward.cost) : ''}
+                                onChange={(e: any) => {
+                                  const val = e.target.value
                                   setEditingReward({ ...editingReward, cost: val === '' ? undefined : Number(val) })
                                 }}
                                 placeholder="请输入磁贴花费数量"
                             />
                         </View>
                         
-                        <View className="mb-6">
-                            <Text className="text-xs md:text-base font-bold text-slate-500 mb-2 block">奖励描述</Text>
-                            <Input
-                                className="w-full bg-slate-50 border border-slate-100 rounded-xl p-3 md:p-4 text-sm md:text-lg"
-                                value={editingReward.description}
-                                onInput={(e) => setEditingReward({ ...editingReward, description: e.detail.value })}
+                        <View className="mb-4">
+                            <Text className="text-xs font-bold text-slate-500 mb-2 block">奖励描述</Text>
+                            <input
+                                className="w-full bg-slate-50 border border-slate-100 rounded-xl p-3 text-sm block"
+                                style={{ outline: 'none', boxSizing: 'border-box' }}
+                                defaultValue={editingReward.description}
+                                onChange={(e: any) => setEditingReward({ ...editingReward, description: e.target.value })}
                                 placeholder="例如：15分钟"
                             />
                         </View>
 
-                        <View className="mb-6">
-                            <Text className="text-xs md:text-base font-bold text-slate-500 mb-2 block">每日最多兑换次数</Text>
-                            <Input
+                        <View className="mb-4">
+                            <Text className="text-xs font-bold text-slate-500 mb-2 block">每日最多兑换次数</Text>
+                            <input
                                 type="number"
-                                className="w-full bg-slate-50 border border-slate-100 rounded-xl p-3 md:p-4 text-sm md:text-lg"
-                                value={editingReward.dailyLimit !== undefined ? String(editingReward.dailyLimit) : ''}
-                                onInput={(e) => {
-                                  const val = e.detail.value
+                                inputMode="numeric"
+                                className="w-full bg-slate-50 border border-slate-100 rounded-xl p-3 text-sm block"
+                                style={{ outline: 'none', boxSizing: 'border-box' }}
+                                defaultValue={editingReward.dailyLimit !== undefined ? String(editingReward.dailyLimit) : ''}
+                                onChange={(e: any) => {
+                                  const val = e.target.value
                                   setEditingReward({ ...editingReward, dailyLimit: val === '' ? undefined : Number(val) })
                                 }}
                                 placeholder="请输入每日最多兑换次数"
@@ -594,26 +630,31 @@ export default function Profile() {
                         </View>
 
                         <View className="mb-6">
-                            <Text className="text-xs md:text-base font-bold text-slate-500 mb-2 block">奖励类型</Text>
+                            <Text className="text-xs font-bold text-slate-500 mb-2 block">奖励类型</Text>
                             <View className="flex gap-2">
                                 <View 
                                     onClick={() => setEditingReward({ ...editingReward, type: 'goods' })}
-                                    className={classNames("flex-1 py-2 md:py-3 px-3 rounded-xl border text-center text-sm md:text-lg font-bold transition-all", 
+                                    className={classNames("flex-1 py-2 px-3 rounded-xl border text-center text-sm font-bold transition-all flex items-center justify-center", 
                                         editingReward.type !== 'experience' ? "bg-indigo-50 border-indigo-200 text-indigo-600" : "bg-white border-slate-200 text-slate-400")}
+                                    style={{ height: '44px' }}
                                 >
-                                    🎁 物品类
+                                    <Text>🎁 物品类</Text>
                                 </View>
                                 <View 
                                     onClick={() => setEditingReward({ ...editingReward, type: 'experience' })}
-                                    className={classNames("flex-1 py-2 md:py-3 px-3 rounded-xl border text-center text-sm md:text-lg font-bold transition-all", 
+                                    className={classNames("flex-1 py-2 px-3 rounded-xl border text-center text-sm font-bold transition-all flex items-center justify-center", 
                                         editingReward.type === 'experience' ? "bg-pink-50 border-pink-200 text-pink-600" : "bg-white border-slate-200 text-slate-400")}
+                                    style={{ height: '44px' }}
                                 >
-                                    🎈 体验类
+                                    <Text>🎈 体验类</Text>
                                 </View>
                             </View>
                         </View>
 
-                        <Button onClick={saveReward} className="w-full bg-pink-500 text-white rounded-xl font-bold py-3 md:py-4 md:text-xl shadow-lg active:scale-95">保存</Button>
+                        <View onClick={saveReward} className="w-full bg-pink-500 text-white rounded-xl font-bold flex items-center justify-center shadow-lg press-spring" style={{ height: '48px' }}>
+                            <Text>保存</Text>
+                        </View>
+                        </View>
                     </View>
                 </View>
             )}

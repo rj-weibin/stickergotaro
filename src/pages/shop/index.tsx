@@ -20,6 +20,7 @@ export default function Shop() {
 
   // --- wish add modal ---
   const [showAddWish, setShowAddWish] = useState(false)
+  const [addWishKey, setAddWishKey] = useState(0) // force remount to reset native inputs
   const [wishTitle, setWishTitle] = useState('')
   const [wishPhoto, setWishPhoto] = useState<string | null>(null)
   const [wishDesc, setWishDesc] = useState('')
@@ -44,15 +45,24 @@ export default function Shop() {
     if (b64) {
       setWishPhoto(b64)
       vibrate('medium')
-      Taro.showToast({ title: '📷 照片已添加', icon: 'none', duration: 1500 })
+      setTimeout(() => Taro.showToast({ title: '📷 照片已添加', icon: 'none', duration: 1500 }), 300)
     }
   }
 
-  // H5-safe input handler
-  const getInputVal = (e: any): string => e.detail?.value ?? e.target?.value ?? ''
+  // Read value from native input event (works on Android WebView)
+  const trackInput = (setter: (v: string) => void) => (e: any) => {
+    const v = e.target?.value ?? e.currentTarget?.value ?? e.detail?.value ?? ''
+    setter(v)
+  }
 
   const resetWishDraft = () => {
     setWishTitle(''); setWishPhoto(null); setWishDesc(''); setWishCost(''); setWishCurrency('magnet')
+  }
+
+  const openAddWish = () => {
+    resetWishDraft()
+    setAddWishKey(k => k + 1) // remount modal to clear native inputs
+    setShowAddWish(true)
   }
 
   const saveWish = () => {
@@ -114,14 +124,14 @@ export default function Shop() {
         {/* ---- 心愿卡片区 ---- */}
         <View className="flex items-center justify-between mb-3">
           <Text className="text-base font-black text-slate-800">💭 我的心愿</Text>
-          <View onClick={() => { resetWishDraft(); setShowAddWish(true) }}
+          <View onClick={() => { vibrate('light'); openAddWish() }}
             className="bg-indigo-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-sm shadow-indigo-200 active:scale-95 transition-all">
             <Text>+ 加入心愿</Text>
           </View>
         </View>
 
         {activeWishes.length === 0 ? (
-          <View onClick={() => { vibrate('light'); resetWishDraft(); setShowAddWish(true) }}
+          <View onClick={() => { vibrate('light'); openAddWish() }}
             className="w-full bg-white border-2 border-dashed border-indigo-200 rounded-3xl flex flex-col items-center justify-center py-8 mb-5 press-spring">
             <Text className="text-5xl mb-3">✨</Text>
             <Text className="text-slate-500 text-sm font-bold">拍下孩子的心愿</Text>
@@ -229,57 +239,92 @@ export default function Shop() {
 
       {/* Add Wish Modal */}
       {showAddWish && (
-        <View className="fixed inset-0 z-50 flex items-end justify-center animate-fade-in" onClick={() => setShowAddWish(false)}>
+        <View key={addWishKey} className="fixed inset-0 z-50 flex items-end justify-center animate-fade-in" onClick={() => setShowAddWish(false)}>
           <View className="absolute inset-0 bg-slate-900/50" />
-          <View className="relative bg-white w-full rounded-t-3xl p-6 max-h-[90vh] overflow-y-auto animate-slide-up" onClick={(e: any) => e.stopPropagation()}>
-            <View className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-5" />
-            <Text className="text-lg font-bold text-slate-800 block mb-4">💭 加入心愿</Text>
-            <View onClick={handlePickWishPhoto}
-              className={classNames('relative w-full h-40 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center mb-4 press-spring overflow-hidden',
-                wishPhoto ? 'border-transparent shadow-md' : 'border-indigo-300 bg-gradient-to-br from-indigo-50/50 to-purple-50/50')}>
-              {wishPhoto ? (
-                <>
-                  <Image src={wishPhoto} className="w-full h-40 rounded-2xl" style={{ objectFit: 'cover' }} />
-                  <View className="photo-success-badge"><Text>✓</Text></View>
-                </>
-              ) : (
-                <>
-                  <View className={classNames('w-14 h-14 rounded-full flex items-center justify-center text-2xl mb-2',
-                    pickingPhoto ? 'bg-amber-100 animate-pulse' : 'bg-indigo-100')}>
-                    <Text>{pickingPhoto ? '⏳' : '📷'}</Text>
-                  </View>
-                  <Text className="text-slate-600 text-sm font-bold">{pickingPhoto ? '正在选择…' : '点击添加心愿照片'}</Text>
-                  <Text className="text-slate-400 text-xs mt-1">拍下心仪的玩具、地点、体验</Text>
-                </>
-              )}
-            </View>
-            {wishPhoto && (
-              <View className="mb-4 text-center">
-                <View className="inline-block text-xs text-red-400 bg-red-50 px-3 py-1.5 rounded-full border border-red-100 press-spring" onClick={(e: any) => { e.stopPropagation(); setWishPhoto(null) }}>
-                  <Text>✕ 重新选择照片</Text>
-                </View>
+          <View className="relative bg-white w-full rounded-t-3xl shadow-2xl animate-slide-up flex flex-col" style={{ maxHeight: '90vh' }} onClick={(e: any) => e.stopPropagation()}>
+            <View className="overflow-y-auto px-6 pt-6 pb-2 flex-1">
+              <View className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-5" />
+              <Text className="text-lg font-bold text-slate-800 block mb-4">💭 加入心愿</Text>
+              <View onClick={handlePickWishPhoto}
+                className={classNames('relative w-full rounded-2xl border-2 border-dashed flex flex-col items-center justify-center mb-4 press-spring overflow-hidden',
+                  wishPhoto ? 'border-transparent shadow-md' : 'border-indigo-300 bg-gradient-to-br from-indigo-50/50 to-purple-50/50')}
+                style={{ height: '160px' }}>
+                {wishPhoto ? (
+                  <>
+                    <Image src={wishPhoto} className="w-full rounded-2xl" style={{ height: '160px', objectFit: 'cover', display: 'block' }} />
+                    <View className="photo-success-badge"><Text>✓</Text></View>
+                  </>
+                ) : (
+                  <>
+                    <View className={classNames('w-14 h-14 rounded-full flex items-center justify-center text-2xl mb-2',
+                      pickingPhoto ? 'bg-amber-100 animate-pulse' : 'bg-indigo-100')}>
+                      <Text>{pickingPhoto ? '⏳' : '📷'}</Text>
+                    </View>
+                    <Text className="text-slate-600 text-sm font-bold">{pickingPhoto ? '正在选择…' : '点击添加心愿照片'}</Text>
+                    <Text className="text-slate-400 text-xs mt-1">拍下心仪的玩具、地点、体验</Text>
+                  </>
+                )}
               </View>
-            )}
-            <Input className="w-full bg-slate-50 rounded-2xl px-4 py-3 text-sm text-slate-800 border border-slate-200 mb-3 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition-all"
-              placeholder="给心愿起个名字（必填）" value={wishTitle} onInput={(e: any) => setWishTitle(getInputVal(e))} maxlength={30} />
-            <Input className="w-full bg-slate-50 rounded-2xl px-4 py-3 text-sm text-slate-800 border border-slate-200 mb-4 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition-all"
-              placeholder="备注（可选，如店名、尺寸）" value={wishDesc} onInput={(e: any) => setWishDesc(getInputVal(e))} maxlength={50} />
-            <Text className="text-xs font-bold text-slate-500 mb-2 block">兑换方式</Text>
-            <View className="flex gap-2 mb-4">
-              {(['magnet', 'starToken'] as const).map(type => (
-                <View key={type} onClick={() => setWishCurrency(type)}
-                  className={classNames('flex-1 py-2.5 rounded-2xl border font-bold text-sm text-center transition-all active:scale-95',
-                    wishCurrency === type ? 'bg-indigo-500 text-white border-indigo-500 shadow-sm' : 'bg-white text-slate-600 border-slate-200')}>
-                  <Text>{type === 'magnet' ? '🧲 磁贴' : '⭐ 许愿星'}</Text>
+              {wishPhoto && (
+                <View className="mb-4 text-center">
+                  <View className="inline-block text-xs text-red-400 bg-red-50 px-3 py-1.5 rounded-full border border-red-100 press-spring" onClick={(e: any) => { e.stopPropagation(); setWishPhoto(null) }}>
+                    <Text>✕ 重新选择照片</Text>
+                  </View>
                 </View>
-              ))}
+              )}
+              <Text className="text-xs font-bold text-slate-500 mb-1.5 block">心愿名称 *</Text>
+              <input
+                type="text"
+                className="w-full bg-slate-50 rounded-2xl px-4 py-3 text-sm text-slate-800 border border-slate-200 mb-3 block"
+                style={{ outline: 'none', boxSizing: 'border-box', WebkitAppearance: 'none' }}
+                placeholder="心愿叫什么名字？"
+                maxLength={30}
+                onInput={trackInput(setWishTitle)}
+                onChange={trackInput(setWishTitle)}
+              />
+              <Text className="text-xs font-bold text-slate-500 mb-1.5 block">备注（可选）</Text>
+              <input
+                type="text"
+                className="w-full bg-slate-50 rounded-2xl px-4 py-3 text-sm text-slate-800 border border-slate-200 mb-4 block"
+                style={{ outline: 'none', boxSizing: 'border-box', WebkitAppearance: 'none' }}
+                placeholder="如店名、尺寸、颜色…"
+                maxLength={50}
+                onInput={trackInput(setWishDesc)}
+                onChange={trackInput(setWishDesc)}
+              />
+              <Text className="text-xs font-bold text-slate-500 mb-2 block">兑换方式</Text>
+              <View className="flex gap-2 mb-4">
+                {(['magnet', 'starToken'] as const).map(type => (
+                  <View key={type} onClick={() => setWishCurrency(type)}
+                    className={classNames('flex-1 rounded-2xl border font-bold text-sm text-center transition-all active:scale-95 flex items-center justify-center',
+                      wishCurrency === type ? 'bg-indigo-500 text-white border-indigo-500 shadow-sm' : 'bg-white text-slate-600 border-slate-200')}
+                    style={{ height: '44px' }}>
+                    <Text>{type === 'magnet' ? '🧲 磁贴' : '⭐ 许愿星'}</Text>
+                  </View>
+                ))}
+              </View>
+              <Text className="text-xs font-bold text-slate-500 mb-1.5 block">需要多少{wishCurrency === 'magnet' ? '磁贴' : '许愿星'}？ *</Text>
+              <input
+                type="number"
+                inputMode="numeric"
+                className="w-full bg-slate-50 rounded-2xl px-4 py-3 text-sm text-slate-800 border border-slate-200 mb-2 block"
+                style={{ outline: 'none', boxSizing: 'border-box', WebkitAppearance: 'none' }}
+                placeholder={wishCurrency === 'magnet' ? '如：50' : '如：2'}
+                onInput={trackInput(setWishCost)}
+                onChange={trackInput(setWishCost)}
+              />
             </View>
-            <Text className="text-xs font-bold text-slate-500 mb-2 block">需要多少{wishCurrency === 'magnet' ? '磁贴' : '许愿星'}？</Text>
-            <Input className="w-full bg-slate-50 rounded-2xl px-4 py-3 text-sm text-slate-800 border border-slate-200 mb-6 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition-all"
-              type="number" placeholder={wishCurrency === 'magnet' ? '如：50' : '如：2'} value={wishCost} onInput={(e: any) => setWishCost(getInputVal(e))} />
-            <View className="flex gap-3">
-              <Button onClick={() => { setShowAddWish(false); resetWishDraft() }} className="flex-1 bg-slate-100 text-slate-600 font-bold rounded-2xl py-3 text-sm btn-press"><Text>取消</Text></Button>
-              <Button onClick={saveWish} className="flex-1 bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-bold rounded-2xl py-3 text-sm shadow-md shadow-indigo-200 btn-press"><Text>✨ 加入梦想屋</Text></Button>
+            <View className="px-6 py-4 bg-white border-t border-slate-100 flex gap-3">
+              <View onClick={() => { setShowAddWish(false); resetWishDraft() }}
+                className="flex-1 bg-slate-100 text-slate-600 font-bold rounded-2xl flex items-center justify-center press-spring"
+                style={{ height: '48px' }}>
+                <Text>取消</Text>
+              </View>
+              <View onClick={saveWish}
+                className="flex-[2] bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-bold rounded-2xl flex items-center justify-center press-spring shadow-md shadow-indigo-200"
+                style={{ height: '48px' }}>
+                <Text>✨ 加入梦想屋</Text>
+              </View>
             </View>
           </View>
         </View>
@@ -294,8 +339,8 @@ export default function Shop() {
             <Text className="text-lg font-bold text-slate-800 mb-2 block">确认兑换 {selectedReward.title}？</Text>
             <Text className="text-slate-500 text-sm mb-6 block">消耗 <Text className="font-bold text-indigo-600">{selectedReward.cost} 磁贴</Text></Text>
             <View className="flex gap-3 mb-3">
-              <Button onClick={() => setSelectedReward(null)} className="flex-1 bg-slate-100 text-slate-600 font-bold rounded-2xl py-3 text-sm"><Text>再想想</Text></Button>
-              <Button onClick={() => setShowMath(true)} className="flex-1 bg-indigo-500 text-white font-bold rounded-2xl py-3 text-sm shadow-lg shadow-indigo-200"><Text>确认兑换</Text></Button>
+              <View onClick={() => setSelectedReward(null)} className="flex-1 bg-slate-100 text-slate-600 font-bold rounded-2xl flex items-center justify-center press-spring" style={{ height: '48px' }}><Text>再想想</Text></View>
+              <View onClick={() => setShowMath(true)} className="flex-1 bg-indigo-500 text-white font-bold rounded-2xl flex items-center justify-center press-spring shadow-lg shadow-indigo-200" style={{ height: '48px' }}><Text>确认兑换</Text></View>
             </View>
             <Text className="text-xs text-orange-400 bg-orange-50 inline-block px-4 py-1.5 rounded-full border border-orange-100">🔒 需家长验证</Text>
           </View>
@@ -313,8 +358,8 @@ export default function Shop() {
             <Text className="text-lg font-bold text-slate-800 mb-2 block">🎉 实现「{selectedWish.title}」？</Text>
             <Text className="text-slate-500 text-sm mb-6 block">消耗 <Text className="font-bold text-indigo-600">{selectedWish.costAmount} {selectedWish.currencyType === 'magnet' ? '磁贴 🧲' : '许愿星 ⭐'}</Text></Text>
             <View className="flex gap-3 mb-3">
-              <Button onClick={() => setSelectedWish(null)} className="flex-1 bg-slate-100 text-slate-600 font-bold rounded-2xl py-3 text-sm"><Text>再等等</Text></Button>
-              <Button onClick={() => setShowMath(true)} className="flex-1 bg-indigo-500 text-white font-bold rounded-2xl py-3 text-sm shadow-lg shadow-indigo-200"><Text>心愿成真！</Text></Button>
+              <View onClick={() => setSelectedWish(null)} className="flex-1 bg-slate-100 text-slate-600 font-bold rounded-2xl flex items-center justify-center press-spring" style={{ height: '48px' }}><Text>再等等</Text></View>
+              <View onClick={() => setShowMath(true)} className="flex-1 bg-indigo-500 text-white font-bold rounded-2xl flex items-center justify-center press-spring shadow-lg shadow-indigo-200" style={{ height: '48px' }}><Text>心愿成真！</Text></View>
             </View>
             <Text className="text-xs text-orange-400 bg-orange-50 inline-block px-4 py-1.5 rounded-full border border-orange-100">🔒 需家长验证</Text>
           </View>

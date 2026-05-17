@@ -34,6 +34,7 @@ export default function Records() {
 
   // --- add modal ---
   const [showAdd, setShowAdd] = useState(false)
+  const [addKey, setAddKey] = useState(0)
   const [draftText, setDraftText] = useState('')
   const [draftPhoto, setDraftPhoto] = useState<string | null>(null)
   const [draftCategory, setDraftCategory] = useState<TimelineCategory>('moment')
@@ -60,7 +61,7 @@ export default function Records() {
     if (b64) {
       setDraftPhoto(b64)
       vibrate('medium')
-      Taro.showToast({ title: '📷 照片已添加', icon: 'none', duration: 1500 })
+      setTimeout(() => Taro.showToast({ title: '📷 照片已添加', icon: 'none', duration: 1500 }), 300)
     }
   }
 
@@ -135,7 +136,7 @@ export default function Records() {
         <View className="flex items-center justify-between mb-3">
           <Text className="text-xl font-black text-slate-800">📖 成长记录</Text>
           <View className="bg-indigo-500 text-white px-4 py-1.5 rounded-full text-sm font-bold shadow-md shadow-indigo-200 active:scale-95 transition-all"
-            onClick={() => { resetDraft(); setShowAdd(true) }}>
+            onClick={() => { resetDraft(); setAddKey(k => k + 1); setShowAdd(true) }}>
             <Text>+ 记录</Text>
           </View>
         </View>
@@ -249,7 +250,7 @@ export default function Records() {
 
       {/* Add Modal */}
       {showAdd && (
-        <View className="fixed inset-0 z-50 flex items-end justify-center animate-fade-in" onClick={() => setShowAdd(false)}>
+        <View key={addKey} className="fixed inset-0 z-50 flex items-end justify-center animate-fade-in" onClick={() => setShowAdd(false)}>
           <View className="absolute inset-0 bg-slate-900/50" />
           <View
             className="relative bg-white w-full rounded-t-3xl p-6 max-h-[90vh] overflow-y-auto animate-slide-up"
@@ -290,14 +291,14 @@ export default function Records() {
               </View>
             )}
 
-            {/* Text input */}
-            <Textarea
-              className="w-full bg-slate-50 rounded-2xl p-4 text-sm text-slate-800 border border-slate-200 mb-4 focus:border-indigo-400 transition-colors"
-              style={{ minHeight: '80px' }}
+            {/* Text input – native textarea, uncontrolled to avoid Android reset */}
+            <textarea
+              className="w-full bg-slate-50 rounded-2xl p-4 text-sm text-slate-800 border border-slate-200 mb-4 block"
+              style={{ minHeight: '80px', outline: 'none', boxSizing: 'border-box', resize: 'none', fontFamily: 'inherit', WebkitAppearance: 'none' } as any}
               placeholder="写下这个美好瞬间…"
-              value={draftText}
-              onInput={(e: any) => setDraftText(e.detail?.value ?? e.target?.value ?? '')}
-              maxlength={200}
+              maxLength={200}
+              onInput={(e: any) => setDraftText(e.target?.value ?? '')}
+              onChange={(e: any) => setDraftText(e.target?.value ?? '')}
             />
 
             {/* Category */}

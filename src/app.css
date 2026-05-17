@@ -20,6 +20,14 @@ page {
 
 /* ========== ZA Bank Style Animations ========== */
 
+/* Button baseline normalization for Android WebView */
+taro-button, button.btn-press {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: normal !important;
+}
+
 /* Modal backdrop fade */
 @keyframes fade-in {
   from { opacity: 0; }
@@ -173,3 +181,31 @@ page {
 .stagger-4 { animation-delay: 0.2s; }
 .stagger-5 { animation-delay: 0.25s; }
 .stagger-6 { animation-delay: 0.3s; }
+
+/* Confetti burst for task completion celebration */
+@keyframes confetti-up-left {
+  0%   { transform: translate(0, 0) scale(0.8); opacity: 1; }
+  100% { transform: translate(-55px, -80px) scale(0) rotate(360deg); opacity: 0; }
+}
+@keyframes confetti-up-right {
+  0%   { transform: translate(0, 0) scale(0.8); opacity: 1; }
+  100% { transform: translate(55px, -80px) scale(0) rotate(-360deg); opacity: 0; }
+}
+@keyframes confetti-left {
+  0%   { transform: translate(0, 0) scale(0.8); opacity: 1; }
+  100% { transform: translate(-80px, -10px) scale(0); opacity: 0; }
+}
+@keyframes confetti-right {
+  0%   { transform: translate(0, 0) scale(0.8); opacity: 1; }
+  100% { transform: translate(80px, -10px) scale(0); opacity: 0; }
+}
+@keyframes confetti-up {
+  0%   { transform: translate(0, 0) scale(0.8); opacity: 1; }
+  100% { transform: translate(0, -100px) scale(0); opacity: 0; }
+}
+
+.animate-confetti-ul { animation: confetti-up-left 0.9s cubic-bezier(0, 0.9, 0.57, 1) both; position: absolute; pointer-events: none; }
+.animate-confetti-ur { animation: confetti-up-right 0.9s cubic-bezier(0, 0.9, 0.57, 1) 0.05s both; position: absolute; pointer-events: none; }
+.animate-confetti-l  { animation: confetti-left 0.8s cubic-bezier(0, 0.9, 0.57, 1) 0.1s both; position: absolute; pointer-events: none; }
+.animate-confetti-r  { animation: confetti-right 0.8s cubic-bezier(0, 0.9, 0.57, 1) 0.1s both; position: absolute; pointer-events: none; }
+.animate-confetti-u  { animation: confetti-up 1s cubic-bezier(0, 0.9, 0.57, 1) 0.03s both; position: absolute; pointer-events: none; }
