@@ -1,12 +1,11 @@
 import { View as TaroView, Text as TaroText, Button as TaroButton, Input as TaroInput, Image as TaroImage } from '@tarojs/components'
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { useStore, Reward, WishItem } from '../../store/useStore'
 import classNames from 'classnames'
 import Taro from '@tarojs/taro'
 import { FeedbackService } from '../../store/feedback.service'
 import RewardAnimation from '../../components/RewardAnimation'
 import { MathGate } from '../../components/ui/math-gate.component'
-import { pickImageAsBase64 } from '../../utils/image'
 import { vibrate } from '../../utils/platform'
 
 const View = TaroView as any
@@ -21,12 +20,15 @@ export default function Shop() {
   // --- wish add modal ---
   const [showAddWish, setShowAddWish] = useState(false)
   const [addWishKey, setAddWishKey] = useState(0) // force remount to reset native inputs
-  const [wishTitle, setWishTitle] = useState('')
   const [wishPhoto, setWishPhoto] = useState<string | null>(null)
-  const [wishDesc, setWishDesc] = useState('')
-  const [wishCost, setWishCost] = useState('')
   const [wishCurrency, setWishCurrency] = useState<'magnet' | 'starToken'>('magnet')
   const [pickingPhoto, setPickingPhoto] = useState(false)
+
+  // Refs for uncontrolled inputs — read at save time, immune to Android state loss
+  const wishTitleRef = useRef<HTMLInputElement>(null)
+  const wishDescRef  = useRef<HTMLInputElement>(null)
+  const wishCostRef  = useRef<HTMLInputElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null) // persistent file input
 
   // --- redeem ---
   const [selectedReward, setSelectedReward] = useState<Reward | null>(null)
@@ -37,26 +39,46 @@ export default function Shop() {
   // --- wish detail ---
   const [detailWish, setDetailWish] = useState<WishItem | null>(null)
 
-  const handlePickWishPhoto = async () => {
-    vibrate('light')
+  // Direct file-input handler — bypasses Taro.chooseImage which loses its listener
+  // when the Android gallery intent suspends the WebView
+  const handlePickWishPhoto = () => { vibrate('light'); fileInputRef.current?.click() }
+
+  const handleFileSelect = async (e: any) => {
+    const file = e.target?.files?.[0]
+    if (!file) return
     setPickingPhoto(true)
-    const b64 = await pickImageAsBase64()
-    setPickingPhoto(false)
-    if (b64) {
+    try {
+      const b64 = await new Promise<string>((resolve) => {
+        const img = new window.Image()
+        const url = URL.createObjectURL(file)
+        img.onload = () => {
+          const MAX = 800
+          let w = img.naturalWidth, h = img.naturalHeight
+          if (w > MAX) { h = Math.round(h * MAX / w); w = MAX }
+          if (h > MAX) { w = Math.round(w * MAX / h); h = MAX }
+          const canvas = document.createElement('canvas')
+          canvas.width = w; canvas.height = h
+          canvas.getContext('2d')!.drawImage(img, 0, 0, w, h)
+          URL.revokeObjectURL(url)
+          resolve(canvas.toDataURL('image/jpeg', 0.72))
+        }
+        img.onerror = () => { resolve(url) }
+        img.src = url
+      })
       setWishPhoto(b64)
       vibrate('medium')
-      setTimeout(() => Taro.showToast({ title: '📷 照片已添加', icon: 'none', duration: 1500 }), 300)
+      setTimeout(() => Taro.showToast({ title: '📷 照片已添加！', icon: 'none', duration: 2000 }), 100)
+    } catch {
+      Taro.showToast({ title: '照片处理失败', icon: 'none' })
+    } finally {
+      setPickingPhoto(false)
+      if (fileInputRef.current) fileInputRef.current.value = '' // allow re-select same file
     }
   }
 
-  // Read value from native input event (works on Android WebView)
-  const trackInput = (setter: (v: string) => void) => (e: any) => {
-    const v = e.target?.value ?? e.currentTarget?.value ?? e.detail?.value ?? ''
-    setter(v)
-  }
-
   const resetWishDraft = () => {
-    setWishTitle(''); setWishPhoto(null); setWishDesc(''); setWishCost(''); setWishCurrency('magnet')
+    setWishPhoto(null)
+    setWishCurrency('magnet')
   }
 
   const openAddWish = () => {
@@ -66,10 +88,13 @@ export default function Shop() {
   }
 
   const saveWish = () => {
-    if (!wishTitle.trim()) { vibrate('heavy'); Taro.showToast({ title: '请填写心愿名称', icon: 'none' }); return }
-    const cost = parseInt(wishCost)
+    // Read directly from DOM refs — immune to Android state loss during photo pick
+    const title = (wishTitleRef.current?.value ?? '').trim()
+    const desc  = (wishDescRef.current?.value ?? '').trim()
+    const cost  = parseInt(wishCostRef.current?.value ?? '')
+    if (!title) { vibrate('heavy'); Taro.showToast({ title: '请填写心愿名称', icon: 'none' }); return }
     if (!cost || cost < 1) { vibrate('heavy'); Taro.showToast({ title: '请设置兑换数量', icon: 'none' }); return }
-    addWishItem({ title: wishTitle.trim(), description: wishDesc.trim() || undefined, photo: wishPhoto || undefined, costAmount: cost, currencyType: wishCurrency })
+    addWishItem({ title, description: desc || undefined, photo: wishPhoto || undefined, costAmount: cost, currencyType: wishCurrency })
     vibrate('medium')
     Taro.showToast({ title: '✨ 心愿已加入！', icon: 'none', duration: 2000 })
     setShowAddWish(false); resetWishDraft()
@@ -237,11 +262,20 @@ export default function Shop() {
         </View>
       </View>
 
+      {/* Persistent file input outside modal — survives WebView suspend/resume cycle */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        style={{ display: 'none', position: 'fixed' }}
+        onChange={handleFileSelect}
+      />
+
       {/* Add Wish Modal */}
       {showAddWish && (
         <View key={addWishKey} className="fixed inset-0 z-50 flex items-end justify-center animate-fade-in" onClick={() => setShowAddWish(false)}>
           <View className="absolute inset-0 bg-slate-900/50" />
-          <View className="relative bg-white w-full rounded-t-3xl shadow-2xl animate-slide-up flex flex-col" style={{ maxHeight: '90vh' }} onClick={(e: any) => e.stopPropagation()}>
+          <View className="relative bg-white w-full rounded-t-3xl shadow-2xl animate-slide-up flex flex-col" style={{ maxHeight: '88vh' }} onClick={(e: any) => e.stopPropagation()}>
             <View className="overflow-y-auto px-6 pt-6 pb-2 flex-1">
               <View className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-5" />
               <Text className="text-lg font-bold text-slate-800 block mb-4">💭 加入心愿</Text>
@@ -253,6 +287,11 @@ export default function Shop() {
                   <>
                     <Image src={wishPhoto} className="w-full rounded-2xl" style={{ height: '160px', objectFit: 'cover', display: 'block' }} />
                     <View className="photo-success-badge"><Text>✓</Text></View>
+                    <View className="absolute bottom-2 left-0 right-0 flex justify-center">
+                      <View className="bg-black/50 px-3 py-1 rounded-full">
+                        <Text className="text-white text-xs font-bold">📷 已添加 · 点击更换</Text>
+                      </View>
+                    </View>
                   </>
                 ) : (
                   <>
@@ -268,29 +307,27 @@ export default function Shop() {
               {wishPhoto && (
                 <View className="mb-4 text-center">
                   <View className="inline-block text-xs text-red-400 bg-red-50 px-3 py-1.5 rounded-full border border-red-100 press-spring" onClick={(e: any) => { e.stopPropagation(); setWishPhoto(null) }}>
-                    <Text>✕ 重新选择照片</Text>
+                    <Text>✕ 删除照片</Text>
                   </View>
                 </View>
               )}
               <Text className="text-xs font-bold text-slate-500 mb-1.5 block">心愿名称 *</Text>
               <input
+                ref={wishTitleRef}
                 type="text"
                 className="w-full bg-slate-50 rounded-2xl px-4 py-3 text-sm text-slate-800 border border-slate-200 mb-3 block"
                 style={{ outline: 'none', boxSizing: 'border-box', WebkitAppearance: 'none' }}
                 placeholder="心愿叫什么名字？"
                 maxLength={30}
-                onInput={trackInput(setWishTitle)}
-                onChange={trackInput(setWishTitle)}
               />
               <Text className="text-xs font-bold text-slate-500 mb-1.5 block">备注（可选）</Text>
               <input
+                ref={wishDescRef}
                 type="text"
                 className="w-full bg-slate-50 rounded-2xl px-4 py-3 text-sm text-slate-800 border border-slate-200 mb-4 block"
                 style={{ outline: 'none', boxSizing: 'border-box', WebkitAppearance: 'none' }}
                 placeholder="如店名、尺寸、颜色…"
                 maxLength={50}
-                onInput={trackInput(setWishDesc)}
-                onChange={trackInput(setWishDesc)}
               />
               <Text className="text-xs font-bold text-slate-500 mb-2 block">兑换方式</Text>
               <View className="flex gap-2 mb-4">
@@ -305,16 +342,16 @@ export default function Shop() {
               </View>
               <Text className="text-xs font-bold text-slate-500 mb-1.5 block">需要多少{wishCurrency === 'magnet' ? '磁贴' : '许愿星'}？ *</Text>
               <input
+                ref={wishCostRef}
                 type="number"
                 inputMode="numeric"
                 className="w-full bg-slate-50 rounded-2xl px-4 py-3 text-sm text-slate-800 border border-slate-200 mb-2 block"
                 style={{ outline: 'none', boxSizing: 'border-box', WebkitAppearance: 'none' }}
                 placeholder={wishCurrency === 'magnet' ? '如：50' : '如：2'}
-                onInput={trackInput(setWishCost)}
-                onChange={trackInput(setWishCost)}
               />
             </View>
-            <View className="px-6 py-4 bg-white border-t border-slate-100 flex gap-3">
+            {/* Sticky footer — 80px bottom padding clears Samsung software nav bar */}
+            <View className="px-6 pt-4 bg-white border-t border-slate-100 flex gap-3" style={{ paddingBottom: '80px' }}>
               <View onClick={() => { setShowAddWish(false); resetWishDraft() }}
                 className="flex-1 bg-slate-100 text-slate-600 font-bold rounded-2xl flex items-center justify-center press-spring"
                 style={{ height: '48px' }}>

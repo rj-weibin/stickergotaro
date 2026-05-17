@@ -2,6 +2,7 @@
 import { PropsWithChildren, useEffect } from 'react'
 import { useDidShow } from '@tarojs/taro'
 import { useStore } from './store/useStore'
+import { App as CapApp } from '@capacitor/app'
 import './app.css' // 假设这里引入了 @tailwind 指令
 
 function App({ children }: PropsWithChildren<any>) {
@@ -12,22 +13,13 @@ function App({ children }: PropsWithChildren<any>) {
     checkDailyReset()
   })
 
-  // Android back button: navigate browser history instead of exiting the app
+  // Android back button / swipe-back: navigate browser history instead of exiting the app
   useEffect(() => {
-    if (typeof window === 'undefined') return
     let listener: any
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
-      const { App: CapApp } = require('@capacitor/app')
-      CapApp.addListener('backButton', ({ canGoBack }: { canGoBack: boolean }) => {
-        if (canGoBack) {
-          window.history.back()
-        }
-        // Don’t call exitApp() – let the OS handle it naturally when history is exhausted
-      }).then((l: any) => { listener = l })
-    } catch {
-      // Not running in Capacitor (browser dev mode) – ignore
-    }
+    CapApp.addListener('backButton', ({ canGoBack }: { canGoBack: boolean }) => {
+      if (canGoBack) window.history.back()
+      // When canGoBack is false we're at the root — let Android show its app-switch UI naturally
+    }).then((l: any) => { listener = l })
     return () => { listener?.remove?.() }
   }, [])
 
