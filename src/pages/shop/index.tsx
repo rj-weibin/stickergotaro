@@ -7,6 +7,7 @@ import { FeedbackService } from '../../store/feedback.service'
 import RewardAnimation from '../../components/RewardAnimation'
 import { MathGate } from '../../components/ui/math-gate.component'
 import { pickImageAsBase64 } from '../../utils/image'
+import { vibrate } from '../../utils/platform'
 
 const View = TaroView as any
 const Text = TaroText as any
@@ -36,27 +37,36 @@ export default function Shop() {
   const [detailWish, setDetailWish] = useState<WishItem | null>(null)
 
   const handlePickWishPhoto = async () => {
+    vibrate('light')
     setPickingPhoto(true)
     const b64 = await pickImageAsBase64()
     setPickingPhoto(false)
-    if (b64) setWishPhoto(b64)
+    if (b64) {
+      setWishPhoto(b64)
+      vibrate('medium')
+      Taro.showToast({ title: '📷 照片已添加', icon: 'none', duration: 1500 })
+    }
   }
+
+  // H5-safe input handler
+  const getInputVal = (e: any): string => e.detail?.value ?? e.target?.value ?? ''
 
   const resetWishDraft = () => {
     setWishTitle(''); setWishPhoto(null); setWishDesc(''); setWishCost(''); setWishCurrency('magnet')
   }
 
   const saveWish = () => {
-    if (!wishTitle.trim()) { Taro.showToast({ title: '请填写心愿名称', icon: 'none' }); return }
+    if (!wishTitle.trim()) { vibrate('heavy'); Taro.showToast({ title: '请填写心愿名称', icon: 'none' }); return }
     const cost = parseInt(wishCost)
-    if (!cost || cost < 1) { Taro.showToast({ title: '请设置兑换数量', icon: 'none' }); return }
+    if (!cost || cost < 1) { vibrate('heavy'); Taro.showToast({ title: '请设置兑换数量', icon: 'none' }); return }
     addWishItem({ title: wishTitle.trim(), description: wishDesc.trim() || undefined, photo: wishPhoto || undefined, costAmount: cost, currencyType: wishCurrency })
-    Taro.showToast({ title: '心愿已加入！', icon: 'success' })
+    vibrate('medium')
+    Taro.showToast({ title: '✨ 心愿已加入！', icon: 'none', duration: 2000 })
     setShowAddWish(false); resetWishDraft()
   }
 
-  const initiateRewardRedeem = (reward: Reward) => { setSelectedReward(reward); setRedeemTarget('reward'); setShowMath(false) }
-  const initiateWishRedeem = (wish: WishItem) => { setSelectedWish(wish); setDetailWish(null); setRedeemTarget('wish'); setShowMath(false) }
+  const initiateRewardRedeem = (reward: Reward) => { vibrate('light'); setSelectedReward(reward); setRedeemTarget('reward'); setShowMath(false) }
+  const initiateWishRedeem = (wish: WishItem) => { vibrate('light'); setSelectedWish(wish); setDetailWish(null); setRedeemTarget('wish'); setShowMath(false) }
 
   const handleMathSuccess = () => {
     if (redeemTarget === 'reward' && selectedReward) {
@@ -111,8 +121,8 @@ export default function Shop() {
         </View>
 
         {activeWishes.length === 0 ? (
-          <View onClick={() => { resetWishDraft(); setShowAddWish(true) }}
-            className="w-full bg-white border-2 border-dashed border-indigo-200 rounded-3xl flex flex-col items-center justify-center py-8 mb-5 active:scale-98 transition-all">
+          <View onClick={() => { vibrate('light'); resetWishDraft(); setShowAddWish(true) }}
+            className="w-full bg-white border-2 border-dashed border-indigo-200 rounded-3xl flex flex-col items-center justify-center py-8 mb-5 press-spring">
             <Text className="text-5xl mb-3">✨</Text>
             <Text className="text-slate-500 text-sm font-bold">拍下孩子的心愿</Text>
             <Text className="text-slate-400 text-xs mt-1">照片 + 兑换条件 → 加入梦想屋</Text>
@@ -124,8 +134,8 @@ export default function Shop() {
               const canAfford = balance >= wish.costAmount
               const pct = Math.min(100, Math.round((balance / wish.costAmount) * 100))
               return (
-                <View key={wish.id} onClick={() => setDetailWish(wish)}
-                  className="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden active:scale-98 transition-all">
+                <View key={wish.id} onClick={() => { vibrate('light'); setDetailWish(wish) }}
+                  className="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden card-interactive animate-card-enter">
                   {wish.photo ? (
                     <Image src={wish.photo} className="w-full" style={{ height: '120px', objectFit: 'cover', display: 'block' }} />
                   ) : (
@@ -219,27 +229,41 @@ export default function Shop() {
 
       {/* Add Wish Modal */}
       {showAddWish && (
-        <View className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50" onClick={() => setShowAddWish(false)}>
-          <View className="bg-white w-full rounded-t-3xl p-6 max-h-[90vh] overflow-y-auto" onClick={(e: any) => e.stopPropagation()}>
+        <View className="fixed inset-0 z-50 flex items-end justify-center animate-fade-in" onClick={() => setShowAddWish(false)}>
+          <View className="absolute inset-0 bg-slate-900/50" />
+          <View className="relative bg-white w-full rounded-t-3xl p-6 max-h-[90vh] overflow-y-auto animate-slide-up" onClick={(e: any) => e.stopPropagation()}>
             <View className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-5" />
             <Text className="text-lg font-bold text-slate-800 block mb-4">💭 加入心愿</Text>
             <View onClick={handlePickWishPhoto}
-              className={classNames('w-full h-36 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center mb-4 active:scale-98 transition-all',
-                wishPhoto ? 'border-transparent' : 'border-slate-300 bg-slate-50')}>
-              {wishPhoto ? <Image src={wishPhoto} className="w-full h-36 rounded-2xl" style={{ objectFit: 'cover' }} />
-                : <><Text className="text-4xl mb-2">{pickingPhoto ? '⏳' : '📷'}</Text><Text className="text-slate-400 text-sm">{pickingPhoto ? '选择中…' : '拍下心仪的奖品'}</Text></>}
+              className={classNames('relative w-full h-40 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center mb-4 press-spring overflow-hidden',
+                wishPhoto ? 'border-transparent shadow-md' : 'border-indigo-300 bg-gradient-to-br from-indigo-50/50 to-purple-50/50')}>
+              {wishPhoto ? (
+                <>
+                  <Image src={wishPhoto} className="w-full h-40 rounded-2xl" style={{ objectFit: 'cover' }} />
+                  <View className="photo-success-badge"><Text>✓</Text></View>
+                </>
+              ) : (
+                <>
+                  <View className={classNames('w-14 h-14 rounded-full flex items-center justify-center text-2xl mb-2',
+                    pickingPhoto ? 'bg-amber-100 animate-pulse' : 'bg-indigo-100')}>
+                    <Text>{pickingPhoto ? '⏳' : '📷'}</Text>
+                  </View>
+                  <Text className="text-slate-600 text-sm font-bold">{pickingPhoto ? '正在选择…' : '点击添加心愿照片'}</Text>
+                  <Text className="text-slate-400 text-xs mt-1">拍下心仪的玩具、地点、体验</Text>
+                </>
+              )}
             </View>
             {wishPhoto && (
-              <View className="mb-3 text-center">
-                <View className="inline-block text-xs text-red-400 bg-red-50 px-3 py-1 rounded-full border border-red-100 active:scale-95" onClick={() => setWishPhoto(null)}>
-                  <Text>✕ 删除照片</Text>
+              <View className="mb-4 text-center">
+                <View className="inline-block text-xs text-red-400 bg-red-50 px-3 py-1.5 rounded-full border border-red-100 press-spring" onClick={(e: any) => { e.stopPropagation(); setWishPhoto(null) }}>
+                  <Text>✕ 重新选择照片</Text>
                 </View>
               </View>
             )}
-            <Input className="w-full bg-slate-50 rounded-2xl px-4 py-3 text-sm text-slate-800 border border-slate-200 mb-3"
-              placeholder="给心愿起个名字" value={wishTitle} onInput={(e: any) => setWishTitle(e.detail.value)} maxlength={30} />
-            <Input className="w-full bg-slate-50 rounded-2xl px-4 py-3 text-sm text-slate-800 border border-slate-200 mb-4"
-              placeholder="备注（可选，如店名、尺寸）" value={wishDesc} onInput={(e: any) => setWishDesc(e.detail.value)} maxlength={50} />
+            <Input className="w-full bg-slate-50 rounded-2xl px-4 py-3 text-sm text-slate-800 border border-slate-200 mb-3 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition-all"
+              placeholder="给心愿起个名字（必填）" value={wishTitle} onInput={(e: any) => setWishTitle(getInputVal(e))} maxlength={30} />
+            <Input className="w-full bg-slate-50 rounded-2xl px-4 py-3 text-sm text-slate-800 border border-slate-200 mb-4 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition-all"
+              placeholder="备注（可选，如店名、尺寸）" value={wishDesc} onInput={(e: any) => setWishDesc(getInputVal(e))} maxlength={50} />
             <Text className="text-xs font-bold text-slate-500 mb-2 block">兑换方式</Text>
             <View className="flex gap-2 mb-4">
               {(['magnet', 'starToken'] as const).map(type => (
@@ -251,11 +275,11 @@ export default function Shop() {
               ))}
             </View>
             <Text className="text-xs font-bold text-slate-500 mb-2 block">需要多少{wishCurrency === 'magnet' ? '磁贴' : '许愿星'}？</Text>
-            <Input className="w-full bg-slate-50 rounded-2xl px-4 py-3 text-sm text-slate-800 border border-slate-200 mb-6"
-              type="number" placeholder={wishCurrency === 'magnet' ? '如：50' : '如：2'} value={wishCost} onInput={(e: any) => setWishCost(e.detail.value)} />
+            <Input className="w-full bg-slate-50 rounded-2xl px-4 py-3 text-sm text-slate-800 border border-slate-200 mb-6 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition-all"
+              type="number" placeholder={wishCurrency === 'magnet' ? '如：50' : '如：2'} value={wishCost} onInput={(e: any) => setWishCost(getInputVal(e))} />
             <View className="flex gap-3">
-              <Button onClick={() => { setShowAddWish(false); resetWishDraft() }} className="flex-1 bg-slate-100 text-slate-600 font-bold rounded-2xl py-3 text-sm"><Text>取消</Text></Button>
-              <Button onClick={saveWish} className="flex-1 bg-indigo-500 text-white font-bold rounded-2xl py-3 text-sm shadow-md shadow-indigo-200"><Text>加入梦想屋</Text></Button>
+              <Button onClick={() => { setShowAddWish(false); resetWishDraft() }} className="flex-1 bg-slate-100 text-slate-600 font-bold rounded-2xl py-3 text-sm btn-press"><Text>取消</Text></Button>
+              <Button onClick={saveWish} className="flex-1 bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-bold rounded-2xl py-3 text-sm shadow-md shadow-indigo-200 btn-press"><Text>✨ 加入梦想屋</Text></Button>
             </View>
           </View>
         </View>
@@ -263,8 +287,9 @@ export default function Shop() {
 
       {/* Reward confirm */}
       {selectedReward && !showMath && redeemTarget === 'reward' && (
-        <View className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-6" onClick={() => setSelectedReward(null)}>
-          <View className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl text-center" onClick={(e: any) => e.stopPropagation()}>
+        <View className="fixed inset-0 z-50 flex items-center justify-center animate-fade-in p-6" onClick={() => setSelectedReward(null)}>
+          <View className="absolute inset-0 bg-slate-900/60" />
+          <View className="relative bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl text-center animate-scale-in" onClick={(e: any) => e.stopPropagation()}>
             <View className="text-6xl mb-4 w-20 h-20 bg-indigo-50 rounded-full flex items-center justify-center mx-auto"><Text>{selectedReward.icon}</Text></View>
             <Text className="text-lg font-bold text-slate-800 mb-2 block">确认兑换 {selectedReward.title}？</Text>
             <Text className="text-slate-500 text-sm mb-6 block">消耗 <Text className="font-bold text-indigo-600">{selectedReward.cost} 磁贴</Text></Text>
@@ -279,8 +304,9 @@ export default function Shop() {
 
       {/* Wish confirm */}
       {selectedWish && !showMath && redeemTarget === 'wish' && (
-        <View className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-6" onClick={() => setSelectedWish(null)}>
-          <View className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl text-center" onClick={(e: any) => e.stopPropagation()}>
+        <View className="fixed inset-0 z-50 flex items-center justify-center animate-fade-in p-6" onClick={() => setSelectedWish(null)}>
+          <View className="absolute inset-0 bg-slate-900/60" />
+          <View className="relative bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl text-center animate-scale-in" onClick={(e: any) => e.stopPropagation()}>
             {selectedWish.photo ? (
               <Image src={selectedWish.photo} className="w-24 h-24 rounded-2xl mx-auto mb-4" style={{ objectFit: 'cover' }} />
             ) : <View className="w-20 h-20 bg-purple-50 rounded-full flex items-center justify-center mx-auto mb-4"><Text className="text-4xl">💭</Text></View>}
@@ -297,10 +323,11 @@ export default function Shop() {
 
       {/* Wish detail */}
       {detailWish && !selectedWish && (
-        <View className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50" onClick={() => setDetailWish(null)}>
-          <View className="bg-white w-full rounded-t-3xl p-6" onClick={(e: any) => e.stopPropagation()}>
+        <View className="fixed inset-0 z-50 flex items-end justify-center animate-fade-in" onClick={() => setDetailWish(null)}>
+          <View className="absolute inset-0 bg-slate-900/50" />
+          <View className="relative bg-white w-full rounded-t-3xl p-6 animate-slide-up" onClick={(e: any) => e.stopPropagation()}>
             <View className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4" />
-            {detailWish.photo && <Image src={detailWish.photo} className="w-full rounded-2xl mb-4" style={{ height: '180px', objectFit: 'cover' }} />}
+            {detailWish.photo && <Image src={detailWish.photo} className="w-full rounded-2xl mb-4 shadow-sm" style={{ height: '180px', objectFit: 'cover' }} />}
             <Text className="text-lg font-bold text-slate-800 block mb-1">{detailWish.title}</Text>
             {detailWish.description && <Text className="text-slate-500 text-sm block mb-2">{detailWish.description}</Text>}
             <Text className="text-sm text-indigo-600 font-bold block mb-5">

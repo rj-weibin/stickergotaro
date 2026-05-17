@@ -5,6 +5,7 @@ import classNames from 'classnames'
 import Taro from '@tarojs/taro'
 import dayjs from 'dayjs'
 import { pickImageAsBase64 } from '../../utils/image'
+import { vibrate } from '../../utils/platform'
 
 const View = TaroView as any
 const Text = TaroText as any
@@ -52,10 +53,15 @@ export default function Records() {
   }, [])
 
   const handlePickPhoto = async () => {
+    vibrate('light')
     setPickingPhoto(true)
     const b64 = await pickImageAsBase64()
     setPickingPhoto(false)
-    if (b64) setDraftPhoto(b64)
+    if (b64) {
+      setDraftPhoto(b64)
+      vibrate('medium')
+      Taro.showToast({ title: '📷 照片已添加', icon: 'none', duration: 1500 })
+    }
   }
 
   const toggleTag = (tag: string) => {
@@ -64,6 +70,7 @@ export default function Records() {
 
   const handleSave = () => {
     if (!draftText.trim()) {
+      vibrate('heavy')
       Taro.showToast({ title: '请写点什么吧', icon: 'none' })
       return
     }
@@ -74,7 +81,8 @@ export default function Records() {
       tags: draftTags,
       magnetAwarded: draftMagnets > 0 ? draftMagnets : undefined
     })
-    Taro.showToast({ title: '记录成功！', icon: 'success' })
+    vibrate('medium')
+    Taro.showToast({ title: '✨ 记录成功！', icon: 'none', duration: 2000 })
     setShowAdd(false)
     resetDraft()
   }
@@ -190,13 +198,13 @@ export default function Records() {
                   <View
                     key={post.id}
                     className="mb-4 relative"
-                    onClick={() => setDetailPost(post)}
+                    onClick={() => { vibrate('light'); setDetailPost(post) }}
                   >
                     {/* Timeline dot */}
                     <View className={classNames('absolute left-[-26px] top-4 w-3 h-3 rounded-full border-2 border-white shadow-sm z-10', cat.bg.split(' ')[0].replace('bg-', 'bg-').replace('50', '400'))} />
 
                     {/* Card */}
-                    <View className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden active:scale-98 transition-all">
+                    <View className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden card-interactive">
                       {/* Photo */}
                       {post.photo && (
                         <Image
@@ -241,9 +249,10 @@ export default function Records() {
 
       {/* Add Modal */}
       {showAdd && (
-        <View className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50" onClick={() => setShowAdd(false)}>
+        <View className="fixed inset-0 z-50 flex items-end justify-center animate-fade-in" onClick={() => setShowAdd(false)}>
+          <View className="absolute inset-0 bg-slate-900/50" />
           <View
-            className="bg-white w-full rounded-t-3xl p-6 max-h-[90vh] overflow-y-auto"
+            className="relative bg-white w-full rounded-t-3xl p-6 max-h-[90vh] overflow-y-auto animate-slide-up"
             onClick={(e: any) => e.stopPropagation()}
           >
             <View className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-5" />
@@ -253,35 +262,41 @@ export default function Records() {
             <View
               onClick={handlePickPhoto}
               className={classNames(
-                'w-full h-40 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center mb-4 active:scale-98 transition-all',
-                draftPhoto ? 'border-transparent p-0' : 'border-slate-300 bg-slate-50'
+                'relative w-full h-40 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center mb-4 press-spring overflow-hidden',
+                draftPhoto ? 'border-transparent shadow-md p-0' : 'border-indigo-300 bg-gradient-to-br from-indigo-50/50 to-purple-50/50'
               )}
             >
               {draftPhoto ? (
-                <Image src={draftPhoto} className="w-full h-40 rounded-2xl" style={{ objectFit: 'cover' }} />
+                <>
+                  <Image src={draftPhoto} className="w-full h-40 rounded-2xl" style={{ objectFit: 'cover' }} />
+                  <View className="photo-success-badge"><Text>✓</Text></View>
+                </>
               ) : (
                 <>
-                  <Text className="text-4xl mb-2">{pickingPhoto ? '⏳' : '📷'}</Text>
-                  <Text className="text-slate-400 text-sm">{pickingPhoto ? '选择中…' : '点击添加照片（可选）'}</Text>
+                  <View className={classNames('w-14 h-14 rounded-full flex items-center justify-center text-2xl mb-2',
+                    pickingPhoto ? 'bg-amber-100 animate-pulse' : 'bg-indigo-100')}>
+                    <Text>{pickingPhoto ? '⏳' : '📷'}</Text>
+                  </View>
+                  <Text className="text-slate-600 text-sm font-bold">{pickingPhoto ? '正在选择…' : '点击添加照片（可选）'}</Text>
                 </>
               )}
             </View>
             {draftPhoto && (
-              <View className="mb-3 text-center">
-                <View className="inline-block text-xs text-red-400 bg-red-50 px-3 py-1 rounded-full border border-red-100 active:scale-95 transition-all"
+              <View className="mb-4 text-center">
+                <View className="inline-block text-xs text-red-400 bg-red-50 px-3 py-1.5 rounded-full border border-red-100 press-spring"
                   onClick={() => setDraftPhoto(null)}>
-                  <Text>✕ 删除照片</Text>
+                  <Text>✕ 重新选择照片</Text>
                 </View>
               </View>
             )}
 
             {/* Text input */}
             <Textarea
-              className="w-full bg-slate-50 rounded-2xl p-4 text-sm text-slate-800 border border-slate-200 mb-4"
+              className="w-full bg-slate-50 rounded-2xl p-4 text-sm text-slate-800 border border-slate-200 mb-4 focus:border-indigo-400 transition-colors"
               style={{ minHeight: '80px' }}
               placeholder="写下这个美好瞬间…"
               value={draftText}
-              onInput={(e: any) => setDraftText(e.detail.value)}
+              onInput={(e: any) => setDraftText(e.detail?.value ?? e.target?.value ?? '')}
               maxlength={200}
             />
 
@@ -350,15 +365,15 @@ export default function Records() {
             <View className="flex gap-3">
               <Button
                 onClick={() => { setShowAdd(false); resetDraft() }}
-                className="flex-1 bg-slate-100 text-slate-600 font-bold rounded-2xl py-3 text-sm"
+                className="flex-1 bg-slate-100 text-slate-600 font-bold rounded-2xl py-3 text-sm btn-press"
               >
                 <Text>取消</Text>
               </Button>
               <Button
                 onClick={handleSave}
-                className="flex-1 bg-indigo-500 text-white font-bold rounded-2xl py-3 text-sm shadow-md shadow-indigo-200"
+                className="flex-1 bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-bold rounded-2xl py-3 text-sm shadow-md shadow-indigo-200 btn-press"
               >
-                <Text>保存记录</Text>
+                <Text>✨ 保存记录</Text>
               </Button>
             </View>
           </View>
@@ -367,9 +382,10 @@ export default function Records() {
 
       {/* Detail / Delete modal */}
       {detailPost && (
-        <View className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50" onClick={() => setDetailPost(null)}>
+        <View className="fixed inset-0 z-50 flex items-end justify-center animate-fade-in" onClick={() => setDetailPost(null)}>
+          <View className="absolute inset-0 bg-slate-900/50" />
           <View
-            className="bg-white w-full rounded-t-3xl p-6"
+            className="relative bg-white w-full rounded-t-3xl p-6 animate-slide-up"
             onClick={(e: any) => e.stopPropagation()}
           >
             <View className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4" />

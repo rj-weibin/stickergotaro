@@ -6,6 +6,7 @@ import Taro from '@tarojs/taro'
 import { soundService } from '../../utils/sound'
 import RewardAnimation from '../../components/RewardAnimation'
 import { FeedbackService } from '../../store/feedback.service'
+import { vibrate } from '../../utils/platform'
 
 const View = TaroView as any
 const Text = TaroText as any
@@ -50,6 +51,7 @@ export default function Home() {
   // --- Handlers ---
   
   const handleTaskClick = (taskId: string, taskTitle: string, isMonthly: boolean = false) => {
+    vibrate('light')
     setReflectionTask({ id: taskId, title: taskTitle, isMonthly })
     setReflectionEmotion(undefined)
   }
@@ -122,17 +124,19 @@ export default function Home() {
 
       {/* Quick Actions */}
       <View className="grid grid-cols-2 gap-4 px-1 mb-6">
-        <View onClick={() => Taro.switchTab({ url: '/pages/records/index' })} className="bg-white p-5 rounded-2xl shadow-sm border border-pink-100 flex flex-col items-center justify-center active:scale-95 transition-all min-h-[120rpx]">
-           <View className="w-10 h-10 bg-pink-100 text-pink-500 rounded-full flex items-center justify-center text-xl mb-3">
+        <View onClick={() => { vibrate('light'); Taro.switchTab({ url: '/pages/records/index' }) }} className="bg-white p-5 rounded-2xl shadow-sm border border-pink-100 flex flex-col items-center justify-center card-interactive min-h-[120rpx]">
+           <View className="w-12 h-12 bg-gradient-to-br from-pink-100 to-rose-200 rounded-2xl flex items-center justify-center text-xl mb-3 shadow-sm">
              <Text>📸</Text>
            </View>
-           <Text className="text-sm font-bold text-slate-600">成长记录</Text>
+           <Text className="text-sm font-bold text-slate-700">成长记录</Text>
+           <Text className="text-[10px] text-slate-400 mt-0.5">记录美好瞬间</Text>
         </View>
-        <View onClick={() => { setMoodSuccess(false); setShowMood(true); }} className="bg-white p-5 rounded-2xl shadow-sm border border-purple-100 flex flex-col items-center justify-center active:scale-95 transition-all min-h-[120rpx]">
-           <View className="w-10 h-10 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center text-xl mb-3">
+        <View onClick={() => { vibrate('light'); setMoodSuccess(false); setShowMood(true); }} className="bg-white p-5 rounded-2xl shadow-sm border border-purple-100 flex flex-col items-center justify-center card-interactive min-h-[120rpx]">
+           <View className="w-12 h-12 bg-gradient-to-br from-purple-100 to-violet-200 rounded-2xl flex items-center justify-center text-xl mb-3 shadow-sm">
              <Text>🌈</Text>
            </View>
-           <Text className="text-sm font-bold text-slate-600">心情转换</Text>
+           <Text className="text-sm font-bold text-slate-700">心情转换</Text>
+           <Text className="text-[10px] text-slate-400 mt-0.5">变坏心情为力量</Text>
         </View>
       </View>
 
@@ -152,7 +156,7 @@ export default function Home() {
                         key={task.id}
                         onClick={() => handleTaskClick(task.id, task.title)}
                         className={classNames(
-                            "relative overflow-hidden bg-white p-5 rounded-3xl shadow-sm border border-indigo-50 transition-all active:scale-98 flex flex-col items-center justify-center text-center",
+                            "relative overflow-hidden bg-white p-5 rounded-3xl shadow-sm border border-indigo-50 card-interactive flex flex-col items-center justify-center text-center",
                             { "opacity-60": isFullyCompleted }
                         )}
                     >
@@ -280,15 +284,16 @@ export default function Home() {
       
       {/* Mood Modal */}
       {showMood && (
-        <View className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-6" onClick={() => setShowMood(false)}>
-            <View className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <View className="fixed inset-0 z-50 flex items-center justify-center animate-fade-in p-6" onClick={() => setShowMood(false)}>
+            <View className="absolute inset-0 bg-slate-900/60" />
+            <View className="relative bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl animate-scale-in" onClick={(e) => e.stopPropagation()}>
                 {!moodSuccess ? (
                     <>
                         <Text className="text-lg font-bold text-center block mb-2">🌈 心情转换器</Text>
                         <Text className="text-center text-slate-400 text-xs block mb-6">把小情绪变成正能量！</Text>
                         <View className="grid grid-cols-3 gap-3 mb-6">
                             {[{icon:'🔴',label:'怒气怪兽'},{icon:'🔵',label:'忧郁怪兽'},{icon:'⚫',label:'害怕怪兽'}].map(m => (
-                                <View key={m.label} onClick={() => handleMoodConvert(m.label)} className="flex flex-col items-center justify-center p-4 rounded-2xl bg-slate-50 active:bg-purple-50">
+                                <View key={m.label} onClick={() => { vibrate('medium'); handleMoodConvert(m.label) }} className="flex flex-col items-center justify-center p-4 rounded-2xl bg-slate-50 card-interactive">
                                     <Text className="text-4xl mb-2">{m.icon}</Text>
                                     <Text className="text-xs font-bold text-slate-600">{m.label}</Text>
                                 </View>
@@ -298,13 +303,13 @@ export default function Home() {
                     </>
                 ) : (
                     <View className="flex flex-col items-center justify-center py-4">
-                        <Text className="text-6xl mb-4 animate-bounce">🟢</Text>
+                        <Text className="text-6xl mb-4 animate-bounce-in">🟢</Text>
                         <Text className="text-xl font-bold text-emerald-500 mb-2">平静怪兽</Text>
                         <Text className="text-slate-500 text-sm text-center mb-6">不好的情绪已经被处理掉啦！现在的你充满了平静与力量 ✨</Text>
                         <View className="bg-yellow-100 px-4 py-2 rounded-full mb-6">
                             <Text className="text-yellow-800 font-bold text-sm">+2 磁贴 🌟</Text>
                         </View>
-                        <Button onClick={() => setShowMood(false)} className="w-full bg-emerald-500 text-white rounded-xl font-bold py-3 shadow-lg shadow-emerald-200">太棒了</Button>
+                        <Button onClick={() => setShowMood(false)} className="w-full bg-emerald-500 text-white rounded-xl font-bold py-3 shadow-lg shadow-emerald-200 btn-press">太棒了</Button>
                     </View>
                 )}
             </View>
@@ -313,8 +318,9 @@ export default function Home() {
 
       {/* Moment Modal */}
       {showMoment && (
-        <View className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-6" onClick={() => setShowMoment(false)}>
-            <View className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <View className="fixed inset-0 z-50 flex items-center justify-center animate-fade-in p-6" onClick={() => setShowMoment(false)}>
+            <View className="absolute inset-0 bg-slate-900/60" />
+            <View className="relative bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl animate-scale-in" onClick={(e) => e.stopPropagation()}>
                 <Text className="text-lg font-bold mb-4 block">📸 磁贴时刻</Text>
                 <Text className="text-xs font-bold text-slate-500 mb-2 block">发生了什么美好的事情？</Text>
                 <Textarea 
@@ -345,8 +351,9 @@ export default function Home() {
 
       {/* Magnets Display Modal */}
       {showMagnets && (
-        <View className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-6" onClick={() => setShowMagnets(false)}>
-            <View className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl max-h-96 overflow-hidden" onClick={(e) => e.stopPropagation()}>
+        <View className="fixed inset-0 z-50 flex items-center justify-center animate-fade-in p-6" onClick={() => setShowMagnets(false)}>
+            <View className="absolute inset-0 bg-slate-900/60" />
+            <View className="relative bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl max-h-96 overflow-hidden animate-scale-in" onClick={(e) => e.stopPropagation()}>
                 <Text className="text-lg font-bold mb-4 block">🛒 我的磁贴</Text>
                 <Text className="text-xs text-slate-400 mb-4 block">点击磁贴可以看它们闪闪发光！</Text>
                 <View className="grid grid-cols-5 gap-y-5 gap-x-2 justify-items-center overflow-y-auto max-h-[60vh] py-4">

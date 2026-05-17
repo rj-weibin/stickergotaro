@@ -4,6 +4,7 @@ import { useStore } from '../../store/useStore'
 import classNames from 'classnames'
 import { BADGE_DEFINITIONS, BadgeDef } from '../../config/badges.config'
 import Taro, { useDidShow } from '@tarojs/taro'
+import { vibrate } from '../../utils/platform'
 
 const View = TaroView as any
 const Text = TaroText as any
@@ -109,6 +110,7 @@ function BadgeCard({ def, unlocked, store }: { def: BadgeDef; unlocked: boolean;
   const pct = Math.round(progress * 100)
 
   const showDetail = () => {
+    vibrate('light')
     Taro.showModal({
       title: `${def.icon} ${def.title}`,
       content: unlocked
@@ -123,7 +125,7 @@ function BadgeCard({ def, unlocked, store }: { def: BadgeDef; unlocked: boolean;
     <View
       onClick={showDetail}
       className={classNames(
-        'rounded-3xl p-4 border transition-all active:scale-95',
+        'rounded-3xl p-4 border card-interactive animate-card-enter',
         unlocked
           ? `bg-gradient-to-br ${def.bgGradient} border-white shadow-md`
           : 'bg-white border-slate-100 shadow-sm'
