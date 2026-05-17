@@ -1,6 +1,7 @@
 import { View as TaroView, Text as TaroText, Image as TaroImage, Textarea as TaroTextarea, Button as TaroButton } from '@tarojs/components'
-import { useState, useMemo, useCallback, useRef } from 'react'
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react'
 import { useStore, TimelinePost, TimelineCategory } from '../../store/useStore'
+import { backStack } from '../../utils/backStack'
 import classNames from 'classnames'
 import Taro from '@tarojs/taro'
 import dayjs from 'dayjs'
@@ -19,6 +20,7 @@ const CATEGORIES: { key: TimelineCategory; label: string; emoji: string; color: 
   { key: 'travel',      label: '探索出行', emoji: '✈️',  color: 'text-sky-600',    bg: 'bg-sky-50 border-sky-200' },
   { key: 'achievement', label: '特别达成', emoji: '🏅', color: 'text-amber-600',   bg: 'bg-amber-50 border-amber-200' },
   { key: 'moment',      label: '美好瞬间', emoji: '💫', color: 'text-rose-600',    bg: 'bg-rose-50 border-rose-200' },
+  { key: 'wish',        label: '心愿实现', emoji: '🌠', color: 'text-indigo-600',  bg: 'bg-indigo-50 border-indigo-200' },
 ]
 
 const SUGGESTED_TAGS = ['分享', '帮助', '勇敢', '坚持', '阅读', '运动', '创造', '旅行', '家人', '第一次']
@@ -26,7 +28,7 @@ const SUGGESTED_TAGS = ['分享', '帮助', '勇敢', '坚持', '阅读', '运�
 const catMap = Object.fromEntries(CATEGORIES.map(c => [c.key, c]))
 
 export default function Records() {
-  const { timelinePosts, addTimelinePost, deleteTimelinePost, user } = useStore()
+  const { timelinePosts, addTimelinePost, updateTimelinePost, deleteTimelinePost, user } = useStore()
 
   // --- filter ---
   const [activeFilter, setActiveFilter] = useState<TimelineCategory | 'all'>('all')
@@ -43,9 +45,14 @@ export default function Records() {
   // Refs — immune to Android WebView state loss
   const draftTextRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const editFileInputRef = useRef<HTMLInputElement>(null) // for replacing photo on existing records
+  const [editPickingPhoto, setEditPickingPhoto] = useState(false)
 
   // --- detail view ---
   const [detailPost, setDetailPost] = useState<TimelinePost | null>(null)
+  // Keep a ref so the edit file handler can see the latest detailPost without stale closure
+  const detailPostRef = useRef<TimelinePost | null>(null)
+  useEffect(() => { detailPostRef.current = detailPost }, [detailPost])
 
   const resetDraft = useCallback(() => {
     setDraftPhoto(null)
@@ -113,6 +120,56 @@ export default function Records() {
     Taro.showToast({ title: '✨ 记录成功！', icon: 'none', duration: 2000 })
     setShowAdd(false)
     resetDraft()
+  }
+
+  // Back-gesture: close modals in reverse-open order
+  useEffect(() => {
+    if (!showAdd) return
+    return backStack.push(() => { setShowAdd(false); resetDraft() })
+  }, [showAdd])
+
+  useEffect(() => {
+    if (!detailPost) return
+    return backStack.push(() => setDetailPost(null))
+  }, [detailPost])
+
+  const handlePickEditPhoto = () => { vibrate('light'); editFileInputRef.current?.click() }
+
+  const handleEditFileSelect = async (e: any) => {
+    const file = e.target?.files?.[0]
+    const post = detailPostRef.current
+    if (!file || !post) return
+    setEditPickingPhoto(true)
+    try {
+      const b64 = await new Promise<string>((resolve) => {
+        const img = new window.Image()
+        const url = URL.createObjectURL(file)
+        img.onload = () => {
+          const side = Math.min(img.naturalWidth, img.naturalHeight)
+          const sx = (img.naturalWidth - side) / 2
+          const sy = (img.naturalHeight - side) / 2
+          const MAX = 800
+          const out = Math.min(side, MAX)
+          const canvas = document.createElement('canvas')
+          canvas.width = out; canvas.height = out
+          canvas.getContext('2d')!.drawImage(img, sx, sy, side, side, 0, 0, out, out)
+          URL.revokeObjectURL(url)
+          resolve(canvas.toDataURL('image/jpeg', 0.72))
+        }
+        img.onerror = () => { resolve(url) }
+        img.src = url
+      })
+      updateTimelinePost(post.id, { photo: b64 })
+      // Also update detailPost so the modal reflects the new photo immediately
+      setDetailPost(prev => prev ? { ...prev, photo: b64 } : prev)
+      vibrate('medium')
+      setTimeout(() => Taro.showToast({ title: '📷 照片已更新！', icon: 'none', duration: 2000 }), 100)
+    } catch {
+      Taro.showToast({ title: '照片处理失败', icon: 'none' })
+    } finally {
+      setEditPickingPhoto(false)
+      if (editFileInputRef.current) editFileInputRef.current.value = ''
+    }
   }
 
   const handleDelete = (post: TimelinePost) => {
@@ -237,8 +294,9 @@ export default function Records() {
                       {post.photo && (
                         <Image
                           src={post.photo}
+                          mode="aspectFill"
                           className="w-full"
-                          style={{ height: '160px', objectFit: 'cover', display: 'block' }}
+                          style={{ height: '160px', display: 'block' }}
                         />
                       )}
                       <View className="p-4">
@@ -275,13 +333,20 @@ export default function Records() {
         ))}
       </View>
 
-      {/* Persistent file input — survives WebView suspend/resume */}
+      {/* Persistent file inputs — survive WebView suspend/resume */}
       <input
         ref={fileInputRef}
         type="file"
         accept="image/*"
         style={{ display: 'none', position: 'fixed' }}
         onChange={handleFileSelect}
+      />
+      <input
+        ref={editFileInputRef}
+        type="file"
+        accept="image/*"
+        style={{ display: 'none', position: 'fixed' }}
+        onChange={handleEditFileSelect}
       />
 
       {/* Add Modal */}
@@ -308,7 +373,7 @@ export default function Records() {
               >
                 {draftPhoto ? (
                   <>
-                    <Image src={draftPhoto} className="w-full rounded-2xl" style={{ height: '160px', objectFit: 'cover', display: 'block' }} />
+                    <Image src={draftPhoto} mode="aspectFill" className="w-full rounded-2xl" style={{ height: '160px', display: 'block' }} />
                     <View className="photo-success-badge"><Text>✓</Text></View>
                     <View className="absolute bottom-2 left-0 right-0 flex justify-center">
                       <View className="bg-black/50 px-3 py-1 rounded-full">
@@ -423,27 +488,51 @@ export default function Records() {
         </View>
       )}
 
-      {/* Detail / Delete modal */}
+      {/* Detail / Edit modal */}
       {detailPost && (
         <View className="fixed inset-0 z-50 flex items-end justify-center animate-fade-in" onClick={() => setDetailPost(null)}>
           <View className="absolute inset-0 bg-slate-900/50" />
           <View
-            className="relative bg-white w-full rounded-t-3xl p-6 animate-slide-up"
+            className="relative bg-white w-full rounded-t-3xl pt-6 px-6 animate-slide-up"
+            style={{ paddingBottom: '80px' }}
             onClick={(e: any) => e.stopPropagation()}
           >
             <View className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4" />
-            {detailPost.photo && (
-              <Image src={detailPost.photo} className="w-full rounded-2xl mb-4" style={{ height: '200px', objectFit: 'cover' }} />
-            )}
+            {/* Photo area — click to replace */}
+            <View
+              onClick={(e: any) => { e.stopPropagation(); handlePickEditPhoto() }}
+              className="relative w-full rounded-2xl overflow-hidden mb-4 press-spring"
+              style={{ height: '200px' }}
+            >
+              {detailPost.photo ? (
+                <>
+                  <Image src={detailPost.photo} mode="aspectFill" className="w-full" style={{ height: '200px', display: 'block' }} />
+                  <View className="absolute bottom-2 left-0 right-0 flex justify-center">
+                    <View className="bg-black/50 px-3 py-1 rounded-full">
+                      <Text className="text-white text-xs font-bold">{editPickingPhoto ? '⏳ 更换中…' : '📷 点击更换照片'}</Text>
+                    </View>
+                  </View>
+                </>
+              ) : (
+                <View className="w-full h-full bg-gradient-to-br from-slate-100 to-slate-200 rounded-2xl flex flex-col items-center justify-center">
+                  <Text className="text-3xl mb-1">{editPickingPhoto ? '⏳' : '📷'}</Text>
+                  <Text className="text-slate-500 text-xs font-bold">{editPickingPhoto ? '正在选择…' : '点击添加照片'}</Text>
+                </View>
+              )}
+            </View>
             <Text className="text-base font-bold text-slate-800 block mb-3 leading-relaxed">{detailPost.text}</Text>
             <Text className="text-xs text-slate-400 block mb-6">{dayjs(detailPost.createdAt).format('YYYY年MM月DD日 HH:mm')}</Text>
             <View className="flex gap-3">
-              <Button onClick={() => setDetailPost(null)} className="flex-1 bg-slate-100 text-slate-600 font-bold rounded-2xl py-3 text-sm">
+              <View onClick={() => setDetailPost(null)}
+                className="flex-1 bg-slate-100 text-slate-600 font-bold rounded-2xl flex items-center justify-center press-spring"
+                style={{ height: '48px' }}>
                 <Text>关闭</Text>
-              </Button>
-              <Button onClick={() => handleDelete(detailPost)} className="flex-1 bg-red-50 text-red-500 font-bold rounded-2xl py-3 text-sm border border-red-100">
+              </View>
+              <View onClick={() => handleDelete(detailPost)}
+                className="flex-1 bg-red-50 text-red-500 font-bold rounded-2xl flex items-center justify-center press-spring border border-red-100"
+                style={{ height: '48px' }}>
                 <Text>删除记录</Text>
-              </Button>
+              </View>
             </View>
           </View>
         </View>

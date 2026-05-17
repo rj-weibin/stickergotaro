@@ -1,5 +1,5 @@
 import { View as TaroView, Text as TaroText, Button as TaroButton, Input as TaroInput, Image as TaroImage } from '@tarojs/components'
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { useStore, Reward, WishItem } from '../../store/useStore'
 import classNames from 'classnames'
 import Taro from '@tarojs/taro'
@@ -7,6 +7,7 @@ import { FeedbackService } from '../../store/feedback.service'
 import RewardAnimation from '../../components/RewardAnimation'
 import { MathGate } from '../../components/ui/math-gate.component'
 import { vibrate } from '../../utils/platform'
+import { backStack } from '../../utils/backStack'
 
 const View = TaroView as any
 const Text = TaroText as any
@@ -105,6 +106,24 @@ export default function Shop() {
   const initiateRewardRedeem = (reward: Reward) => { vibrate('light'); setSelectedReward(reward); setRedeemTarget('reward'); setShowMath(false) }
   const initiateWishRedeem = (wish: WishItem) => { vibrate('light'); setSelectedWish(wish); setDetailWish(null); setRedeemTarget('wish'); setShowMath(false) }
 
+  // Back-gesture: close modals in reverse-open order
+  useEffect(() => {
+    if (!showAddWish) return
+    return backStack.push(() => { setShowAddWish(false); resetWishDraft() })
+  }, [showAddWish])
+  useEffect(() => {
+    if (!detailWish) return
+    return backStack.push(() => setDetailWish(null))
+  }, [detailWish])
+  useEffect(() => {
+    if (!selectedReward) return
+    return backStack.push(() => { setSelectedReward(null); setShowMath(false) })
+  }, [selectedReward])
+  useEffect(() => {
+    if (!selectedWish) return
+    return backStack.push(() => { setSelectedWish(null); setShowMath(false) })
+  }, [selectedWish])
+
   const handleMathSuccess = () => {
     if (redeemTarget === 'reward' && selectedReward) {
       const ok = spendMagnets(selectedReward.cost, `兑换: ${selectedReward.title}`)
@@ -174,7 +193,7 @@ export default function Shop() {
                 <View key={wish.id} onClick={() => { vibrate('light'); setDetailWish(wish) }}
                   className="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden card-interactive animate-card-enter">
                   {wish.photo ? (
-                    <Image src={wish.photo} className="w-full" style={{ height: '120px', objectFit: 'cover', display: 'block' }} />
+                    <Image src={wish.photo} mode="aspectFill" className="w-full" style={{ height: '120px', display: 'block' }} />
                   ) : (
                     <View className="w-full flex items-center justify-center bg-gradient-to-br from-purple-100 to-indigo-100" style={{ height: '120px' }}>
                       <Text className="text-5xl">💭</Text>
@@ -210,7 +229,7 @@ export default function Shop() {
               {redeemedWishes.map(wish => (
                 <View key={wish.id} onClick={() => setDetailWish(wish)} className="relative rounded-2xl overflow-hidden active:scale-95 transition-all">
                   {wish.photo ? (
-                    <Image src={wish.photo} className="w-full rounded-2xl" style={{ height: '80px', objectFit: 'cover' }} />
+                    <Image src={wish.photo} mode="aspectFill" className="w-full rounded-2xl" style={{ height: '80px' }} />
                   ) : (
                     <View className="w-full rounded-2xl bg-gradient-to-br from-emerald-100 to-teal-100 flex items-center justify-center" style={{ height: '80px' }}>
                       <Text className="text-3xl">⭐</Text>
@@ -287,7 +306,7 @@ export default function Shop() {
                 style={{ height: '160px' }}>
                 {wishPhoto ? (
                   <>
-                    <Image src={wishPhoto} className="w-full rounded-2xl" style={{ height: '160px', objectFit: 'cover', display: 'block' }} />
+                    <Image src={wishPhoto} mode="aspectFill" className="w-full rounded-2xl" style={{ height: '160px', display: 'block' }} />
                     <View className="photo-success-badge"><Text>✓</Text></View>
                     <View className="absolute bottom-2 left-0 right-0 flex justify-center">
                       <View className="bg-black/50 px-3 py-1 rounded-full">
@@ -392,7 +411,7 @@ export default function Shop() {
           <View className="absolute inset-0 bg-slate-900/60" />
           <View className="relative bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl text-center animate-scale-in" onClick={(e: any) => e.stopPropagation()}>
             {selectedWish.photo ? (
-              <Image src={selectedWish.photo} className="w-24 h-24 rounded-2xl mx-auto mb-4" style={{ objectFit: 'cover' }} />
+              <Image src={selectedWish.photo} mode="aspectFill" className="w-24 h-24 rounded-2xl mx-auto mb-4" />
             ) : <View className="w-20 h-20 bg-purple-50 rounded-full flex items-center justify-center mx-auto mb-4"><Text className="text-4xl">💭</Text></View>}
             <Text className="text-lg font-bold text-slate-800 mb-2 block">🎉 实现「{selectedWish.title}」？</Text>
             <Text className="text-slate-500 text-sm mb-6 block">消耗 <Text className="font-bold text-indigo-600">{selectedWish.costAmount} {selectedWish.currencyType === 'magnet' ? '磁贴 🧲' : '许愿星 ⭐'}</Text></Text>
@@ -409,9 +428,9 @@ export default function Shop() {
       {detailWish && !selectedWish && (
         <View className="fixed inset-0 z-50 flex items-end justify-center animate-fade-in" onClick={() => setDetailWish(null)}>
           <View className="absolute inset-0 bg-slate-900/50" />
-          <View className="relative bg-white w-full rounded-t-3xl p-6 animate-slide-up" onClick={(e: any) => e.stopPropagation()}>
+          <View className="relative bg-white w-full rounded-t-3xl pt-6 px-6 animate-slide-up" style={{ paddingBottom: '80px' }} onClick={(e: any) => e.stopPropagation()}>
             <View className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4" />
-            {detailWish.photo && <Image src={detailWish.photo} className="w-full rounded-2xl mb-4 shadow-sm" style={{ height: '180px', objectFit: 'cover' }} />}
+            {detailWish.photo && <Image src={detailWish.photo} mode="aspectFill" className="w-full rounded-2xl mb-4 shadow-sm" style={{ height: '180px' }} />}
             <Text className="text-lg font-bold text-slate-800 block mb-1">{detailWish.title}</Text>
             {detailWish.description && <Text className="text-slate-500 text-sm block mb-2">{detailWish.description}</Text>}
             <Text className="text-sm text-indigo-600 font-bold block mb-5">
@@ -419,15 +438,31 @@ export default function Shop() {
               {detailWish.status === 'redeemed' && '  ✅ 已实现！'}
             </Text>
             <View className="flex gap-3">
-              <Button onClick={() => setDetailWish(null)} className="flex-1 bg-slate-100 text-slate-600 font-bold rounded-2xl py-3 text-sm"><Text>关闭</Text></Button>
+              <View onClick={() => setDetailWish(null)}
+                className="flex-1 bg-slate-100 text-slate-600 font-bold rounded-2xl flex items-center justify-center press-spring"
+                style={{ height: '48px' }}>
+                <Text>关闭</Text>
+              </View>
               {detailWish.status === 'active' && (() => {
                 const bal = detailWish.currencyType === 'magnet' ? user.magnets : (user.starTokens || 0)
                 return bal >= detailWish.costAmount
-                  ? <Button onClick={() => initiateWishRedeem(detailWish)} className="flex-1 bg-indigo-500 text-white font-bold rounded-2xl py-3 text-sm shadow-md shadow-indigo-200"><Text>🎉 实现心愿</Text></Button>
-                  : <Button onClick={() => handleDeleteWish(detailWish)} className="flex-1 bg-red-50 text-red-500 font-bold rounded-2xl py-3 text-sm border border-red-100"><Text>删除心愿</Text></Button>
+                  ? <View onClick={() => initiateWishRedeem(detailWish)}
+                      className="flex-1 bg-indigo-500 text-white font-bold rounded-2xl flex items-center justify-center press-spring shadow-md shadow-indigo-200"
+                      style={{ height: '48px' }}>
+                      <Text>🎉 实现心愿</Text>
+                    </View>
+                  : <View onClick={() => handleDeleteWish(detailWish)}
+                      className="flex-1 bg-red-50 text-red-500 font-bold rounded-2xl flex items-center justify-center press-spring border border-red-100"
+                      style={{ height: '48px' }}>
+                      <Text>删除心愿</Text>
+                    </View>
               })()}
               {detailWish.status === 'redeemed' && (
-                <Button onClick={() => handleDeleteWish(detailWish)} className="flex-1 bg-red-50 text-red-500 font-bold rounded-2xl py-3 text-sm border border-red-100"><Text>删除</Text></Button>
+                <View onClick={() => handleDeleteWish(detailWish)}
+                  className="flex-1 bg-red-50 text-red-500 font-bold rounded-2xl flex items-center justify-center press-spring border border-red-100"
+                  style={{ height: '48px' }}>
+                  <Text>删除</Text>
+                </View>
               )}
             </View>
           </View>

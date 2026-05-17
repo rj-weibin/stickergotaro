@@ -62,7 +62,7 @@ export interface WishItem {
 }
 
 // 成长时间轴条目
-export type TimelineCategory = 'growth' | 'emotion' | 'family' | 'travel' | 'achievement' | 'moment';
+export type TimelineCategory = 'growth' | 'emotion' | 'family' | 'travel' | 'achievement' | 'moment' | 'wish';
 
 export interface TimelinePost {
   id: string;
@@ -120,6 +120,7 @@ interface StoreState {
   
   // 成长记录 Actions
   addTimelinePost: (post: Omit<TimelinePost, 'id' | 'createdAt'>) => void;
+  updateTimelinePost: (id: string, updates: Partial<Omit<TimelinePost, 'id' | 'createdAt'>>) => void;
   deleteTimelinePost: (id: string) => void;
   
   // 勋章自动解锁
@@ -663,6 +664,16 @@ export const useStore = create<StoreState>()(
           }))
         }
 
+        // Auto-create a 心愿实现 timeline record so parents have a lasting memory
+        setTimeout(() => {
+          get().addTimelinePost({
+            text: `心愿「${wish.title}」实现了 🌟`,
+            photo: wish.photo,
+            category: 'wish' as TimelineCategory,
+            tags: ['心愿实现'],
+          })
+        }, 50)
+
         setTimeout(() => get().checkAndUnlockBadges(), 100)
         return true
       },
@@ -682,6 +693,12 @@ export const useStore = create<StoreState>()(
         }
 
         setTimeout(() => get().checkAndUnlockBadges(), 100)
+      },
+
+      updateTimelinePost: (id, updates) => {
+        set(s => ({
+          timelinePosts: s.timelinePosts.map(p => p.id === id ? { ...p, ...updates } : p)
+        }))
       },
 
       deleteTimelinePost: (id) => {
