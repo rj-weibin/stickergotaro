@@ -1,10 +1,9 @@
 import { View as TaroView, Text as TaroText, Image as TaroImage, Textarea as TaroTextarea, Button as TaroButton } from '@tarojs/components'
-import { useState, useMemo, useCallback } from 'react'
+import { useState, useMemo, useCallback, useRef } from 'react'
 import { useStore, TimelinePost, TimelineCategory } from '../../store/useStore'
 import classNames from 'classnames'
 import Taro from '@tarojs/taro'
 import dayjs from 'dayjs'
-import { pickImageAsBase64 } from '../../utils/image'
 import { vibrate } from '../../utils/platform'
 
 const View = TaroView as any
@@ -35,33 +34,60 @@ export default function Records() {
   // --- add modal ---
   const [showAdd, setShowAdd] = useState(false)
   const [addKey, setAddKey] = useState(0)
-  const [draftText, setDraftText] = useState('')
   const [draftPhoto, setDraftPhoto] = useState<string | null>(null)
   const [draftCategory, setDraftCategory] = useState<TimelineCategory>('moment')
   const [draftTags, setDraftTags] = useState<string[]>([])
   const [draftMagnets, setDraftMagnets] = useState(0)
   const [pickingPhoto, setPickingPhoto] = useState(false)
 
+  // Refs — immune to Android WebView state loss
+  const draftTextRef = useRef<HTMLTextAreaElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
   // --- detail view ---
   const [detailPost, setDetailPost] = useState<TimelinePost | null>(null)
 
   const resetDraft = useCallback(() => {
-    setDraftText('')
     setDraftPhoto(null)
     setDraftCategory('moment')
     setDraftTags([])
     setDraftMagnets(0)
   }, [])
 
-  const handlePickPhoto = async () => {
-    vibrate('light')
+  const handlePickPhoto = () => { vibrate('light'); fileInputRef.current?.click() }
+
+  const handleFileSelect = async (e: any) => {
+    const file = e.target?.files?.[0]
+    if (!file) return
     setPickingPhoto(true)
-    const b64 = await pickImageAsBase64()
-    setPickingPhoto(false)
-    if (b64) {
+    try {
+      const b64 = await new Promise<string>((resolve) => {
+        const img = new window.Image()
+        const url = URL.createObjectURL(file)
+        img.onload = () => {
+          // 1:1 center crop
+          const side = Math.min(img.naturalWidth, img.naturalHeight)
+          const sx = (img.naturalWidth - side) / 2
+          const sy = (img.naturalHeight - side) / 2
+          const MAX = 800
+          const out = Math.min(side, MAX)
+          const canvas = document.createElement('canvas')
+          canvas.width = out; canvas.height = out
+          canvas.getContext('2d')!.drawImage(img, sx, sy, side, side, 0, 0, out, out)
+          URL.revokeObjectURL(url)
+          resolve(canvas.toDataURL('image/jpeg', 0.72))
+        }
+        img.onerror = () => { resolve(url) }
+        img.src = url
+      })
       setDraftPhoto(b64)
       vibrate('medium')
-      setTimeout(() => Taro.showToast({ title: '📷 照片已添加', icon: 'none', duration: 1500 }), 300)
+      setTimeout(() => Taro.showToast({ title: '📷 照片已添加！', icon: 'none', duration: 2000 }), 100)
+    } catch {
+      Taro.showToast({ title: '照片处理失败', icon: 'none' })
+    } finally {
+      setPickingPhoto(false)
+      if (fileInputRef.current) fileInputRef.current.value = ''
     }
   }
 
@@ -70,13 +96,14 @@ export default function Records() {
   }
 
   const handleSave = () => {
-    if (!draftText.trim()) {
+    const text = (draftTextRef.current?.value ?? '').trim()
+    if (!text) {
       vibrate('heavy')
       Taro.showToast({ title: '请写点什么吧', icon: 'none' })
       return
     }
     addTimelinePost({
-      text: draftText.trim(),
+      text,
       photo: draftPhoto || undefined,
       category: draftCategory,
       tags: draftTags,
@@ -248,134 +275,149 @@ export default function Records() {
         ))}
       </View>
 
+      {/* Persistent file input — survives WebView suspend/resume */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        style={{ display: 'none', position: 'fixed' }}
+        onChange={handleFileSelect}
+      />
+
       {/* Add Modal */}
       {showAdd && (
         <View key={addKey} className="fixed inset-0 z-50 flex items-end justify-center animate-fade-in" onClick={() => setShowAdd(false)}>
           <View className="absolute inset-0 bg-slate-900/50" />
           <View
-            className="relative bg-white w-full rounded-t-3xl p-6 max-h-[90vh] overflow-y-auto animate-slide-up"
+            className="relative bg-white w-full rounded-t-3xl shadow-2xl animate-slide-up flex flex-col"
+            style={{ maxHeight: '88vh' }}
             onClick={(e: any) => e.stopPropagation()}
           >
-            <View className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-5" />
-            <Text className="text-lg font-bold text-slate-800 block mb-4">✏️ 新建成长记录</Text>
+            <View className="overflow-y-auto px-6 pt-6 pb-2 flex-1">
+              <View className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-5" />
+              <Text className="text-lg font-bold text-slate-800 block mb-4">✏️ 新建成长记录</Text>
 
-            {/* Photo picker */}
-            <View
-              onClick={handlePickPhoto}
-              className={classNames(
-                'relative w-full h-40 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center mb-4 press-spring overflow-hidden',
-                draftPhoto ? 'border-transparent shadow-md p-0' : 'border-indigo-300 bg-gradient-to-br from-indigo-50/50 to-purple-50/50'
-              )}
-            >
-              {draftPhoto ? (
-                <>
-                  <Image src={draftPhoto} className="w-full h-40 rounded-2xl" style={{ objectFit: 'cover' }} />
-                  <View className="photo-success-badge"><Text>✓</Text></View>
-                </>
-              ) : (
-                <>
-                  <View className={classNames('w-14 h-14 rounded-full flex items-center justify-center text-2xl mb-2',
-                    pickingPhoto ? 'bg-amber-100 animate-pulse' : 'bg-indigo-100')}>
-                    <Text>{pickingPhoto ? '⏳' : '📷'}</Text>
-                  </View>
-                  <Text className="text-slate-600 text-sm font-bold">{pickingPhoto ? '正在选择…' : '点击添加照片（可选）'}</Text>
-                </>
-              )}
-            </View>
-            {draftPhoto && (
-              <View className="mb-4 text-center">
-                <View className="inline-block text-xs text-red-400 bg-red-50 px-3 py-1.5 rounded-full border border-red-100 press-spring"
-                  onClick={() => setDraftPhoto(null)}>
-                  <Text>✕ 重新选择照片</Text>
-                </View>
+              {/* Photo picker */}
+              <View
+                onClick={handlePickPhoto}
+                className={classNames(
+                  'relative w-full rounded-2xl border-2 border-dashed flex flex-col items-center justify-center mb-4 press-spring overflow-hidden',
+                  draftPhoto ? 'border-transparent shadow-md' : 'border-indigo-300 bg-gradient-to-br from-indigo-50/50 to-purple-50/50'
+                )}
+                style={{ height: '160px' }}
+              >
+                {draftPhoto ? (
+                  <>
+                    <Image src={draftPhoto} className="w-full rounded-2xl" style={{ height: '160px', objectFit: 'cover', display: 'block' }} />
+                    <View className="photo-success-badge"><Text>✓</Text></View>
+                    <View className="absolute bottom-2 left-0 right-0 flex justify-center">
+                      <View className="bg-black/50 px-3 py-1 rounded-full">
+                        <Text className="text-white text-xs font-bold">📷 已添加 · 点击更换</Text>
+                      </View>
+                    </View>
+                  </>
+                ) : (
+                  <>
+                    <View className={classNames('w-14 h-14 rounded-full flex items-center justify-center text-2xl mb-2',
+                      pickingPhoto ? 'bg-amber-100 animate-pulse' : 'bg-indigo-100')}>
+                      <Text>{pickingPhoto ? '⏳' : '📷'}</Text>
+                    </View>
+                    <Text className="text-slate-600 text-sm font-bold">{pickingPhoto ? '正在选择…' : '点击添加照片（可选）'}</Text>
+                  </>
+                )}
               </View>
-            )}
-
-            {/* Text input – native textarea, uncontrolled to avoid Android reset */}
-            <textarea
-              className="w-full bg-slate-50 rounded-2xl p-4 text-sm text-slate-800 border border-slate-200 mb-4 block"
-              style={{ minHeight: '80px', outline: 'none', boxSizing: 'border-box', resize: 'none', fontFamily: 'inherit', WebkitAppearance: 'none' } as any}
-              placeholder="写下这个美好瞬间…"
-              maxLength={200}
-              onInput={(e: any) => setDraftText(e.target?.value ?? '')}
-              onChange={(e: any) => setDraftText(e.target?.value ?? '')}
-            />
-
-            {/* Category */}
-            <Text className="text-xs font-bold text-slate-500 mb-2 block">选择类型</Text>
-            <View className="grid grid-cols-3 gap-2 mb-4">
-              {CATEGORIES.map(cat => (
-                <View
-                  key={cat.key}
-                  onClick={() => setDraftCategory(cat.key)}
-                  className={classNames(
-                    'py-2 px-1 rounded-xl border text-center transition-all active:scale-95',
-                    draftCategory === cat.key
-                      ? 'border-indigo-400 bg-indigo-50 shadow-sm'
-                      : 'border-slate-200 bg-white'
-                  )}
-                >
-                  <Text className="text-xl block">{cat.emoji}</Text>
-                  <Text className={classNames('text-xs font-bold', draftCategory === cat.key ? 'text-indigo-600' : 'text-slate-500')}>{cat.label}</Text>
+              {draftPhoto && (
+                <View className="mb-4 text-center">
+                  <View className="inline-block text-xs text-red-400 bg-red-50 px-3 py-1.5 rounded-full border border-red-100 press-spring"
+                    onClick={(e: any) => { e.stopPropagation(); setDraftPhoto(null) }}>
+                    <Text>✕ 删除照片</Text>
+                  </View>
                 </View>
-              ))}
-            </View>
+              )}
 
-            {/* Tags */}
-            <Text className="text-xs font-bold text-slate-500 mb-2 block">添加标签</Text>
-            <View className="flex flex-wrap gap-2 mb-4">
-              {SUGGESTED_TAGS.map(tag => (
-                <View
-                  key={tag}
-                  onClick={() => toggleTag(tag)}
-                  className={classNames(
-                    'px-3 py-1 rounded-full border text-xs font-medium transition-all active:scale-95',
-                    draftTags.includes(tag)
-                      ? 'bg-indigo-500 text-white border-indigo-500'
-                      : 'bg-white text-slate-500 border-slate-200'
-                  )}
-                >
-                  <Text>#{tag}</Text>
-                </View>
-              ))}
-            </View>
+              {/* Text input — ref-based, immune to Android state loss */}
+              <textarea
+                ref={draftTextRef}
+                className="w-full bg-slate-50 rounded-2xl p-4 text-sm text-slate-800 border border-slate-200 mb-4 block"
+                style={{ minHeight: '80px', outline: 'none', boxSizing: 'border-box', resize: 'none', fontFamily: 'inherit', WebkitAppearance: 'none' } as any}
+                placeholder="写下这个美好瞬间…"
+                maxLength={200}
+              />
 
-            {/* Optional magnet reward */}
-            <Text className="text-xs font-bold text-slate-500 mb-2 block">顺便奖励磁贴（可选）</Text>
-            <View className="flex items-center gap-3 mb-6 bg-slate-50 rounded-2xl p-4 border border-slate-200">
-              <Text className="text-2xl">🧲</Text>
-              <View className="flex items-center gap-2 flex-1">
-                {[0, 1, 2, 3, 5].map(n => (
+              {/* Category */}
+              <Text className="text-xs font-bold text-slate-500 mb-2 block">选择类型</Text>
+              <View className="grid grid-cols-3 gap-2 mb-4">
+                {CATEGORIES.map(cat => (
                   <View
-                    key={n}
-                    onClick={() => setDraftMagnets(n)}
+                    key={cat.key}
+                    onClick={() => setDraftCategory(cat.key)}
                     className={classNames(
-                      'w-9 h-9 rounded-full border font-bold text-sm flex items-center justify-center transition-all active:scale-95',
-                      draftMagnets === n
-                        ? 'bg-indigo-500 text-white border-indigo-500 shadow-sm'
-                        : 'bg-white text-slate-600 border-slate-300'
+                      'py-2 px-1 rounded-xl border text-center transition-all active:scale-95',
+                      draftCategory === cat.key
+                        ? 'border-indigo-400 bg-indigo-50 shadow-sm'
+                        : 'border-slate-200 bg-white'
                     )}
                   >
-                    <Text>{n === 0 ? '无' : `+${n}`}</Text>
+                    <Text className="text-xl block">{cat.emoji}</Text>
+                    <Text className={classNames('text-xs font-bold', draftCategory === cat.key ? 'text-indigo-600' : 'text-slate-500')}>{cat.label}</Text>
                   </View>
                 ))}
               </View>
+
+              {/* Tags */}
+              <Text className="text-xs font-bold text-slate-500 mb-2 block">添加标签</Text>
+              <View className="flex flex-wrap gap-2 mb-4">
+                {SUGGESTED_TAGS.map(tag => (
+                  <View
+                    key={tag}
+                    onClick={() => toggleTag(tag)}
+                    className={classNames(
+                      'px-3 py-1 rounded-full border text-xs font-medium transition-all active:scale-95',
+                      draftTags.includes(tag)
+                        ? 'bg-indigo-500 text-white border-indigo-500'
+                        : 'bg-white text-slate-500 border-slate-200'
+                    )}
+                  >
+                    <Text>#{tag}</Text>
+                  </View>
+                ))}
+              </View>
+
+              {/* Optional magnet reward */}
+              <Text className="text-xs font-bold text-slate-500 mb-2 block">顺便奖励磁贴（可选）</Text>
+              <View className="flex items-center gap-3 mb-4 bg-slate-50 rounded-2xl p-4 border border-slate-200">
+                <Text className="text-2xl">🧲</Text>
+                <View className="flex items-center gap-2 flex-1">
+                  {[0, 1, 2, 3, 5].map(n => (
+                    <View
+                      key={n}
+                      onClick={() => setDraftMagnets(n)}
+                      className={classNames(
+                        'w-9 h-9 rounded-full border font-bold text-sm flex items-center justify-center transition-all active:scale-95',
+                        draftMagnets === n
+                          ? 'bg-indigo-500 text-white border-indigo-500 shadow-sm'
+                          : 'bg-white text-slate-600 border-slate-300'
+                      )}
+                    >
+                      <Text>{n === 0 ? '无' : `+${n}`}</Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
             </View>
 
-            {/* Buttons */}
-            <View className="flex gap-3">
-              <Button
-                onClick={() => { setShowAdd(false); resetDraft() }}
-                className="flex-1 bg-slate-100 text-slate-600 font-bold rounded-2xl py-3 text-sm btn-press"
-              >
+            {/* Sticky footer — 80px bottom padding clears Samsung nav bar */}
+            <View className="px-6 pt-4 bg-white border-t border-slate-100 flex gap-3" style={{ paddingBottom: '80px' }}>
+              <View onClick={() => { setShowAdd(false); resetDraft() }}
+                className="flex-1 bg-slate-100 text-slate-600 font-bold rounded-2xl flex items-center justify-center press-spring"
+                style={{ height: '48px' }}>
                 <Text>取消</Text>
-              </Button>
-              <Button
-                onClick={handleSave}
-                className="flex-1 bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-bold rounded-2xl py-3 text-sm shadow-md shadow-indigo-200 btn-press"
-              >
+              </View>
+              <View onClick={handleSave}
+                className="flex-[2] bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-bold rounded-2xl flex items-center justify-center press-spring shadow-md shadow-indigo-200"
+                style={{ height: '48px' }}>
                 <Text>✨ 保存记录</Text>
-              </Button>
+              </View>
             </View>
           </View>
         </View>

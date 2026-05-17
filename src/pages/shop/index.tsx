@@ -52,13 +52,15 @@ export default function Shop() {
         const img = new window.Image()
         const url = URL.createObjectURL(file)
         img.onload = () => {
+          // 1:1 center crop
+          const side = Math.min(img.naturalWidth, img.naturalHeight)
+          const sx = (img.naturalWidth - side) / 2
+          const sy = (img.naturalHeight - side) / 2
           const MAX = 800
-          let w = img.naturalWidth, h = img.naturalHeight
-          if (w > MAX) { h = Math.round(h * MAX / w); w = MAX }
-          if (h > MAX) { w = Math.round(w * MAX / h); h = MAX }
+          const out = Math.min(side, MAX)
           const canvas = document.createElement('canvas')
-          canvas.width = w; canvas.height = h
-          canvas.getContext('2d')!.drawImage(img, 0, 0, w, h)
+          canvas.width = out; canvas.height = out
+          canvas.getContext('2d')!.drawImage(img, sx, sy, side, side, 0, 0, out, out)
           URL.revokeObjectURL(url)
           resolve(canvas.toDataURL('image/jpeg', 0.72))
         }

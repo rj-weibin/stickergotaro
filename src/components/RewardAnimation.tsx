@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import Taro from '@tarojs/taro'
-import lottie from 'lottie-miniprogram'
 import { useFeedbackStore } from '../store/feedback.service'
 import { View as TaroView, Text as TaroText, Canvas as TaroCanvas } from '@tarojs/components'
+
+// lottie-miniprogram is WeChat-only; in H5/Capacitor it may crash on import
+let lottie: any = null
+try { lottie = require('lottie-miniprogram') } catch { /* H5 mode — use CSS fallback */ }
 
 const View = TaroView as any
 const Text = TaroText as any
@@ -43,7 +46,7 @@ export default function RewardAnimation() {
   }, [isVisible, animationConfig])
 
   const initAnimation = () => {
-    if (!animationConfig) return
+    if (!animationConfig || !lottie) { setLoadError(true); return }
 
     const query = Taro.createSelectorQuery()
     query
