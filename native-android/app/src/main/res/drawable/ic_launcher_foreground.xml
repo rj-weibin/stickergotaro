@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Simple magnet icon shape -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,28 C40,28 30,38 30,52 L30,68 L42,68 L42,52 C42,44.8 47.4,40 54,40 C60.6,40 66,44.8 66,52 L66,68 L78,68 L78,52 C78,38 68,28 54,28 Z"/>
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M30,68 L42,68 L42,80 L30,80 Z"/>
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M66,68 L78,68 L78,80 L66,80 Z"/>
+</vector>

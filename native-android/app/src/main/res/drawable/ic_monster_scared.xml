@@ -1,0 +1,60 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Body -->
+    <path
+        android:fillColor="#212121"
+        android:pathData="M24,4C13,4 8,14 8,24c0,12 6,20 16,20s16,-8 16,-20C40,14 35,4 24,4z"/>
+    <!-- Left eye (wide scared) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M16,18m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0"/>
+    <path
+        android:fillColor="#1A1A1A"
+        android:pathData="M16,18m-2.5,0a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0"/>
+    <!-- Right eye (wide scared) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M32,18m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0"/>
+    <path
+        android:fillColor="#1A1A1A"
+        android:pathData="M32,18m-2.5,0a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0"/>
+    <!-- Scared eyebrows (raised) -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeWidth="2"
+        android:strokeColor="#757575"
+        android:pathData="M12,11Q16,9 20,11"/>
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeWidth="2"
+        android:strokeColor="#757575"
+        android:pathData="M28,11Q32,9 36,11"/>
+    <!-- Mouth (open scared O) -->
+    <path
+        android:fillColor="#424242"
+        android:pathData="M24,33m-5,0a5,4 0,1 1,10 0a5,4 0,1 1,-10 0"/>
+    <path
+        android:fillColor="#616161"
+        android:pathData="M24,34m-3,0a3,2 0,1 1,6 0a3,2 0,1 1,-6 0"/>
+    <!-- Horns -->
+    <path
+        android:fillColor="#424242"
+        android:pathData="M14,6L11,0L17,4Z"/>
+    <path
+        android:fillColor="#424242"
+        android:pathData="M34,6L37,0L31,4Z"/>
+    <!-- Shiver lines -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeWidth="1.5"
+        android:strokeColor="#9E9E9E"
+        android:pathData="M6,20L4,22L6,24"/>
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeWidth="1.5"
+        android:strokeColor="#9E9E9E"
+        android:pathData="M42,20L44,22L42,24"/>
+</vector>

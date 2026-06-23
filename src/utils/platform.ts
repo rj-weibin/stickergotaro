@@ -1,5 +1,4 @@
-// 平台抽象层：H5（Capacitor Android）与小程序通用 API。
-// 后续如需接入 Capacitor 原生能力（Haptics / Preferences），在此集中切换即可。
+// 平台抽象层：H5 与小程序通用 API。
 
 import Taro from '@tarojs/taro'
 
@@ -13,9 +12,6 @@ export function vibrate(type: 'light' | 'medium' | 'heavy' = 'light') {
       const ms = type === 'heavy' ? 30 : type === 'medium' ? 20 : 10
       try { navigator.vibrate(ms) } catch {}
     }
-    // 后续可改为 @capacitor/haptics:
-    // import { Haptics, ImpactStyle } from '@capacitor/haptics'
-    // Haptics.impact({ style: ImpactStyle.Light/Medium/Heavy })
     return
   }
   // weapp 与默认

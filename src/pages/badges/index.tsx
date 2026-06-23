@@ -1,5 +1,5 @@
 import { View as TaroView, Text as TaroText } from '@tarojs/components'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useStore } from '../../store/useStore'
 import classNames from 'classnames'
 import { BADGE_DEFINITIONS, BadgeDef } from '../../config/badges.config'
@@ -50,6 +50,7 @@ function useBadgeProgress(def: BadgeDef, state: ReturnType<typeof useStore.getSt
 export default function Badges() {
   const store = useStore()
   const { user, checkAndUnlockBadges } = store
+  const [selectedBadge, setSelectedBadge] = useState<BadgeDef | null>(null)
 
   useDidShow(() => {
     checkAndUnlockBadges()
@@ -82,9 +83,9 @@ export default function Badges() {
       {unlocked.length > 0 && (
         <View className="px-5 mb-6">
           <Text className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3 block">✨ 已获得</Text>
-          <View className="grid grid-cols-2 gap-3">
+          <View className="grid grid-cols-3 gap-3">
             {unlocked.map(badge => (
-              <BadgeCard key={badge.id} def={badge} unlocked store={store} />
+              <BadgeCard key={badge.id} def={badge} unlocked store={store} onSelect={setSelectedBadge} />
             ))}
           </View>
         </View>
@@ -94,87 +95,65 @@ export default function Badges() {
       {locked.length > 0 && (
         <View className="px-5">
           <Text className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3 block">🔒 努力中…</Text>
-          <View className="grid grid-cols-2 gap-3">
+          <View className="grid grid-cols-3 gap-3">
             {locked.map(badge => (
-              <BadgeCard key={badge.id} def={badge} unlocked={false} store={store} />
+              <BadgeCard key={badge.id} def={badge} unlocked={false} store={store} onSelect={setSelectedBadge} />
             ))}
           </View>
         </View>
+      )}
+
+      {/* Badge detail dialog */}
+      {selectedBadge && (
+        <BadgeDetailDialog
+          def={selectedBadge}
+          unlocked={unlockedSet.has(selectedBadge.id)}
+          progress={useBadgeProgress(selectedBadge, store)}
+          onClose={() => setSelectedBadge(null)}
+        />
       )}
     </View>
   )
 }
 
-function BadgeCard({ def, unlocked, store }: { def: BadgeDef; unlocked: boolean; store: ReturnType<typeof useStore.getState> }) {
+function BadgeCard({ def, unlocked, store, onSelect }: { def: BadgeDef; unlocked: boolean; store: ReturnType<typeof useStore.getState>; onSelect: (def: BadgeDef) => void }) {
   const progress = useBadgeProgress(def, store)
   const pct = Math.round(progress * 100)
 
   const showDetail = () => {
     vibrate('light')
-    Taro.showModal({
-      title: `${def.icon} ${def.title}`,
-      content: unlocked
-        ? `🎉 已获得！\n\n${def.philosophyDesc}`
-        : `🎯 获得条件：${def.condition}\n进度：${pct}%\n\n${def.philosophyDesc}`,
-      showCancel: false,
-      confirmText: '知道啦'
-    })
+    onSelect(def)
   }
 
   return (
     <View
       onClick={showDetail}
       className={classNames(
-        'rounded-3xl border card-interactive animate-card-enter overflow-hidden relative',
-        unlocked
-          ? `bg-gradient-to-br ${def.bgGradient} border-white/80 shadow-lg`
-          : 'bg-white border-slate-100 shadow-sm'
+        'rounded-2xl p-2 active:scale-95 transition-all flex flex-col items-center',
+        unlocked ? 'bg-white shadow-sm' : 'bg-white/60'
       )}
-      style={{ padding: '16px 12px 14px' }}
     >
-      {/* Shine overlay for unlocked badges */}
-      {unlocked && (
-        <View
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background: 'linear-gradient(135deg, rgba(255,255,255,0.35) 0%, transparent 50%, rgba(255,255,255,0.08) 100%)',
-            borderRadius: 'inherit'
-          }}
-        />
-      )}
-
-      {/* Decorative ring + icon */}
-      <View className="flex justify-center mb-3">
-        <View
-          className={classNames(
-            'flex items-center justify-center rounded-full relative',
-            unlocked ? 'shadow-md' : ''
-          )}
-          style={{
-            width: '64px', height: '64px',
-            background: unlocked
-              ? 'linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.5))'
-              : '#f1f5f9',
-            boxShadow: unlocked ? `0 2px 12px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.8)` : undefined,
-            border: unlocked ? '2px solid rgba(255,255,255,0.9)' : '2px solid #e2e8f0',
-          }}
-        >
-          <Text style={{ fontSize: '30px', lineHeight: 1 }} className={unlocked ? '' : 'opacity-35'}>{def.icon}</Text>
-          {/* Gold sparkle for unlocked */}
-          {unlocked && (
-            <View
-              className="absolute"
-              style={{ top: '-4px', right: '-4px', fontSize: '14px', lineHeight: 1 }}
-            >
-              <Text>✨</Text>
-            </View>
-          )}
-        </View>
+      {/* Icon circle */}
+      <View
+        className={classNames(
+          'flex items-center justify-center rounded-full mb-1',
+          unlocked ? 'shadow-sm' : ''
+        )}
+        style={{
+          width: '56px', height: '56px',
+          background: unlocked
+            ? 'linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.5))'
+            : '#f1f5f9',
+          boxShadow: unlocked ? '0 2px 8px rgba(0,0,0,0.08)' : undefined,
+          border: unlocked ? '2px solid rgba(255,255,255,0.9)' : '2px solid #e2e8f0',
+        }}
+      >
+        <Text style={{ fontSize: '26px', lineHeight: 1 }} className={unlocked ? '' : 'opacity-35'}>{def.icon}</Text>
       </View>
 
       {/* Title */}
       <Text className={classNames(
-        'font-bold text-sm block text-center mb-2',
+        'font-bold text-xs block text-center mb-1',
         unlocked ? def.color : 'text-slate-400'
       )}>
         {def.title}
@@ -182,25 +161,73 @@ function BadgeCard({ def, unlocked, store }: { def: BadgeDef; unlocked: boolean;
 
       {/* Unlocked badge or progress */}
       {unlocked ? (
-        <View className="flex justify-center">
-          <View
-            className="px-3 py-0.5 rounded-full"
-            style={{ background: 'rgba(255,255,255,0.7)', border: '1px solid rgba(255,255,255,0.9)' }}
-          >
-            <Text className="text-xs font-bold text-emerald-600">✓ 已获得</Text>
-          </View>
-        </View>
+        <Text className="text-[10px] font-bold text-emerald-600">✓ 已获得</Text>
       ) : (
         <>
-          <View className="w-full bg-slate-100 rounded-full overflow-hidden mb-1" style={{ height: '6px' }}>
+          <View className="w-full bg-slate-100 rounded-full overflow-hidden mb-0.5" style={{ height: '4px' }}>
             <View
               className="h-full bg-gradient-to-r from-indigo-400 to-purple-400 rounded-full transition-all duration-500"
               style={{ width: `${pct}%` }}
             />
           </View>
-          <Text className="text-xs text-slate-400 text-center block">{pct}%</Text>
+          <Text className="text-[10px] text-slate-400 text-center block">{pct}%</Text>
         </>
       )}
+    </View>
+  )
+}
+
+function BadgeDetailDialog({ def, unlocked, progress, onClose }: {
+  def: BadgeDef
+  unlocked: boolean
+  progress: number
+  onClose: () => void
+}) {
+  const pct = Math.round(progress * 100)
+  return (
+    <View className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-6 animate-fade-in" onClick={onClose}>
+      <View
+        className="bg-white w-full max-w-sm rounded-3xl p-8 shadow-2xl text-center animate-scale-in relative overflow-hidden"
+        onClick={(e: any) => e.stopPropagation()}>
+        <View
+          className="mx-auto mb-4 flex items-center justify-center rounded-full"
+          style={{
+            width: '96px', height: '96px',
+            background: unlocked
+              ? 'linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.5))'
+              : '#f1f5f9',
+            boxShadow: unlocked ? '0 4px 16px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.8)' : undefined,
+            border: unlocked ? '2px solid rgba(255,255,255,0.9)' : '2px solid #e2e8f0'
+          }}>
+          <Text style={{ fontSize: '44px', lineHeight: 1 }} className={unlocked ? '' : 'opacity-40'}>{def.icon}</Text>
+        </View>
+        <Text className="text-xl font-black text-slate-800 block mb-2">{def.title}</Text>
+        <Text className={classNames('text-sm block mb-3', def.color)}>{def.philosophyDesc}</Text>
+        <Text className="text-xs text-slate-500 block mb-4">{def.condition}</Text>
+
+        {unlocked ? (
+          <View className="inline-block px-4 py-1.5 rounded-full bg-emerald-50 border border-emerald-200">
+            <Text className="text-sm font-bold text-emerald-600">✓ 已解锁</Text>
+          </View>
+        ) : (
+          <View className="w-full">
+            <View className="w-full bg-slate-100 rounded-full overflow-hidden mb-1" style={{ height: '8px' }}>
+              <View
+                className="h-full bg-gradient-to-r from-indigo-400 to-purple-400 rounded-full transition-all duration-500"
+                style={{ width: `${pct}%` }}
+              />
+            </View>
+            <Text className="text-xs text-slate-400">{pct}%</Text>
+          </View>
+        )}
+
+        <View
+          onClick={onClose}
+          className="mt-6 w-full bg-slate-100 text-slate-600 font-bold rounded-2xl flex items-center justify-center press-spring"
+          style={{ height: '44px' }}>
+          <Text>知道啦</Text>
+        </View>
+      </View>
     </View>
   )
 }

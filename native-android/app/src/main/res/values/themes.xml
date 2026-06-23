@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.StickerGo" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.StickerGo.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#eff6ff</item>
+        <item name="postSplashScreenTheme">@style/Theme.StickerGo</item>
+    </style>
+</resources>

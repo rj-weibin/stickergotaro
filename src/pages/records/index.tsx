@@ -6,6 +6,8 @@ import classNames from 'classnames'
 import Taro from '@tarojs/taro'
 import dayjs from 'dayjs'
 import { vibrate } from '../../utils/platform'
+import { MascotLottie } from '../../components/MascotLottie'
+import smoothymonData from '../../assets/lottie/smoothymon_typing.json'
 
 const View = TaroView as any
 const Text = TaroText as any
@@ -262,8 +264,8 @@ export default function Records() {
 
         {grouped.length === 0 ? (
           <View className="flex flex-col items-center justify-center py-20">
-            <Text className="text-7xl mb-4">🌱</Text>
-            <Text className="text-slate-700 font-bold text-lg mb-2">还没有成长记录</Text>
+            <MascotLottie animationData={smoothymonData} size={140} fallbackEmoji="🌱" fallbackText="小怪兽等待你的故事" />
+            <Text className="text-slate-700 font-bold text-lg mb-2 mt-2">还没有成长记录</Text>
             <Text className="text-slate-400 text-sm text-center">点击右上角「+ 记录」{'\n'}开始记录孩子的每一个精彩瞬间</Text>
           </View>
         ) : grouped.map(group => (

@@ -1,0 +1,14 @@
+services:
+  backup:
+    build: ./backup_service
+    container_name: stickergo-backup
+    ports:
+      - "8765:8765"
+    volumes:
+      - backup_data:/data/backups
+    restart: unless-stopped
+    environment:
+      - BACKUP_DIR=/data/backups
+
+volumes:
+  backup_data:

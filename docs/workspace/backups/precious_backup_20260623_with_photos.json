@@ -1,0 +1,808 @@
+{
+  "records": [
+    {
+      "id": "8af1ebd2-96cd-4718-a6b5-27929e686ca4",
+      "text": "获得卡比厨房小屋",
+      "photoPath": "/data/user/0/com.stickergo.app/files/photos/photo_06e6d254-cbe8-46b4-b382-64c73d3223db.jpg",
+      "category": "achievement",
+      "tags": "坚持",
+      "createdAt": 1780617600000,
+      "magnetAwarded": 2
+    },
+    {
+      "id": "c8fa44f0-3a07-4ab8-ab4b-1e0d119d0765",
+      "text": "来自妈妈的第一次化妆",
+      "photoPath": "/data/user/0/com.stickergo.app/files/photos/photo_2ed11418-5b4c-4f01-b6f7-ea1844afda72.jpg",
+      "category": "achievement",
+      "tags": "第一次",
+      "createdAt": 1779205319352,
+      "magnetAwarded": 2
+    },
+    {
+      "id": "7208fb8f-d307-496f-83fc-3b2bf600227a",
+      "text": "🎉 实现心愿：冰箱",
+      "photoPath": "/data/user/0/com.stickergo.app/files/photos/photo_d2c44fe3-250e-42c3-b1d2-d612c04fa432.jpg",
+      "category": "wish",
+      "tags": "",
+      "createdAt": 1778976000000,
+      "magnetAwarded": 0
+    },
+    {
+      "id": "02128c3f-6cd9-3fda-8387-ae2a2fb44c3a",
+      "text": "小满帮妈妈收拾东西",
+      "photoPath": "",
+      "category": "growth",
+      "tags": "帮助",
+      "createdAt": 1777651200000,
+      "magnetAwarded": 1
+    },
+    {
+      "id": "d93735ed-3fd0-3c0c-9718-65b2c4990a66",
+      "text": "小满今天早上主动起床",
+      "photoPath": "",
+      "category": "growth",
+      "tags": "坚持",
+      "createdAt": 1774368060000,
+      "magnetAwarded": 1
+    },
+    {
+      "id": "891521ee-004e-37a0-a192-071232c3b83d",
+      "text": "小满，我祝福你像风一样自由，我们做的一切，是想帮助你找到你自己",
+      "photoPath": "",
+      "category": "growth",
+      "tags": "",
+      "createdAt": 1773072120000,
+      "magnetAwarded": 5
+    },
+    {
+      "id": "3ed4311d-ab78-3a39-a8e7-06236d899eb0",
+      "text": "小满昨天晚上睡觉前自己看完了很多很多的书，然后就自己主动睡觉了，没有需要大人去催他",
+      "photoPath": "",
+      "category": "growth",
+      "tags": "阅读,坚持",
+      "createdAt": 1772899440000,
+      "magnetAwarded": 1
+    },
+    {
+      "id": "ac611369-5410-356a-9dab-f5a189783b31",
+      "text": "小满给妈妈分享了美味的奇趣蛋，妈妈特别开心，妈妈想要奖励小满1个磁贴",
+      "photoPath": "",
+      "category": "growth",
+      "tags": "分享",
+      "createdAt": 1772899380000,
+      "magnetAwarded": 1
+    },
+    {
+      "id": "85ae65f6-0d0e-3074-91d6-4b6e2b8054be",
+      "text": "小满今天承诺，不玩手机，不看电视，不玩游戏，如果耍赖就打屁股打到哭，所以奖励一个磁贴",
+      "photoPath": "",
+      "category": "growth",
+      "tags": "坚持",
+      "createdAt": 1771689900000,
+      "magnetAwarded": 1
+    },
+    {
+      "id": "0df5921a-5aff-3026-82a2-087930d9a798",
+      "text": "小满去探险了，绕了一大圈子，又跑到了家里，奖励一个磁贴",
+      "photoPath": "",
+      "category": "growth",
+      "tags": "勇敢",
+      "createdAt": 1771517280000,
+      "magnetAwarded": 1
+    },
+    {
+      "id": "4ec541a5-de0a-364a-8799-460d077ec890",
+      "text": "小满又探险了新的路线，奖励一个磁贴",
+      "photoPath": "",
+      "category": "growth",
+      "tags": "勇敢",
+      "createdAt": 1771517220000,
+      "magnetAwarded": 1
+    },
+    {
+      "id": "608ae7a1-1b01-3195-afe2-20493d871d4f",
+      "text": "小满刚刚又完成了一项探险任务，他把水瓶子放到了一个红色的大手上面，充满了危险，但是还是完成了任务",
+      "photoPath": "",
+      "category": "growth",
+      "tags": "勇敢",
+      "createdAt": 1771517160000,
+      "magnetAwarded": 1
+    },
+    {
+      "id": "4fe750a5-3f5f-3476-8b02-2374c56ebaaa",
+      "text": "小满探险成功，但是摔了一跤，奖励1个磁贴",
+      "photoPath": "",
+      "category": "growth",
+      "tags": "勇敢",
+      "createdAt": 1771431060000,
+      "magnetAwarded": 1
+    },
+    {
+      "id": "b787cf26-8d53-3f6d-9ad3-e75353d8b20f",
+      "text": "小满第二次探险没有摔跟头，非常棒，奖励两个磁贴",
+      "photoPath": "",
+      "category": "growth",
+      "tags": "勇敢",
+      "createdAt": 1771431000000,
+      "magnetAwarded": 2
+    },
+    {
+      "id": "201334ac-f87f-374d-8f83-0331226461d2",
+      "text": "小满按照约定走到了终点，奖励她一个磁贴",
+      "photoPath": "",
+      "category": "growth",
+      "tags": "坚持",
+      "createdAt": 1771430940000,
+      "magnetAwarded": 1
+    },
+    {
+      "id": "c7b9c48f-264a-3993-89fb-c51a8b9a7732",
+      "text": "小满帮妈妈打水了，奖励一个磁贴",
+      "photoPath": "",
+      "category": "growth",
+      "tags": "帮助",
+      "createdAt": 1771344840000,
+      "magnetAwarded": 1
+    },
+    {
+      "id": "47bd10a0-fa64-3305-a3df-c3f2e2cae7c2",
+      "text": "小满头被车门撞了，勇敢的很，没有哭",
+      "photoPath": "",
+      "category": "growth",
+      "tags": "勇敢",
+      "createdAt": 1771344780000,
+      "magnetAwarded": 1
+    },
+    {
+      "id": "26f69700-6af8-3bbc-a12a-b25583a857fd",
+      "text": "小满出去探险成功，奖励一个磁贴",
+      "photoPath": "",
+      "category": "growth",
+      "tags": "勇敢",
+      "createdAt": 1771344720000,
+      "magnetAwarded": 1
+    },
+    {
+      "id": "caaa8774-e38e-39ae-b2a8-2815605ef0fa",
+      "text": "小满看完小猫小狗主动交还手机奖励一个",
+      "photoPath": "",
+      "category": "growth",
+      "tags": "坚持",
+      "createdAt": 1771258560000,
+      "magnetAwarded": 1
+    },
+    {
+      "id": "1206d968-9f93-39ee-a82e-e8e02bf91045",
+      "text": "小满主动给我分享零食，所以奖励一个磁贴",
+      "photoPath": "",
+      "category": "growth",
+      "tags": "分享",
+      "createdAt": 1771258500000,
+      "magnetAwarded": 1
+    },
+    {
+      "id": "55837685-e565-3d62-b7a0-e5c33696e767",
+      "text": "小满看手机主动的停了来",
+      "photoPath": "",
+      "category": "growth",
+      "tags": "坚持",
+      "createdAt": 1771172220000,
+      "magnetAwarded": 1
+    },
+    {
+      "id": "d48b8c89-e933-3cf4-abd2-754b9f3440e9",
+      "text": "魏小满吃零食的时候，主动停下来，奖励一个磁贴",
+      "photoPath": "",
+      "category": "growth",
+      "tags": "坚持",
+      "createdAt": 1771085880000,
+      "magnetAwarded": 1
+    },
+    {
+      "id": "d97e48f9-8577-3113-a9c4-3cccb5cac447",
+      "text": "今天小满跟妈妈一起去高铁站接爸爸了，小满还一眼就找到爸爸在哪里了，所以奖励一个磁贴",
+      "photoPath": "",
+      "category": "growth",
+      "tags": "家人",
+      "createdAt": 1770913140000,
+      "magnetAwarded": 1
+    },
+    {
+      "id": "a41f8151-f123-3d28-9570-307b388da005",
+      "text": "主动帮妈妈扫地",
+      "photoPath": "",
+      "category": "growth",
+      "tags": "帮助",
+      "createdAt": 1770740400000,
+      "magnetAwarded": 2
+    }
+  ],
+  "wishes": [
+    {
+      "id": "bc465739-a40d-4702-a074-f50818fdb162",
+      "title": "豪华过家家",
+      "description": "",
+      "photoPath": "/data/user/0/com.stickergo.app/files/photos/photo_716e0de1-1dd9-4d80-a3e2-67e91092faed.jpg",
+      "costAmount": 10,
+      "currencyType": "magnet",
+      "status": "active",
+      "createdAt": 1780821813105,
+      "redeemedAt": 0
+    },
+    {
+      "id": "64d65dbb-9aa6-42b7-a8a6-5a227e6ff601",
+      "title": "卡片",
+      "description": "",
+      "photoPath": "/data/user/0/com.stickergo.app/files/photos/photo_d6f7036e-fb9c-4c69-b0de-3d065e24b239.jpg",
+      "costAmount": 3,
+      "currencyType": "magnet",
+      "status": "active",
+      "createdAt": 1780821797486,
+      "redeemedAt": 0
+    },
+    {
+      "id": "bfd82862-b7e1-4efe-8f48-fc4ad4b88435",
+      "title": "牛奶架",
+      "description": "",
+      "photoPath": "/data/user/0/com.stickergo.app/files/photos/photo_57bf1b12-f83c-464d-8e1b-e4888f6d0e80.jpg",
+      "costAmount": 5,
+      "currencyType": "magnet",
+      "status": "active",
+      "createdAt": 1780821785969,
+      "redeemedAt": 0
+    },
+    {
+      "id": "5ab3223e-5901-454e-8b6e-b0b463b5c171",
+      "title": "甜品屋",
+      "description": "",
+      "photoPath": "/data/user/0/com.stickergo.app/files/photos/photo_b5dd086b-462d-435d-a833-99a416abf4bc.jpg",
+      "costAmount": 5,
+      "currencyType": "magnet",
+      "status": "active",
+      "createdAt": 1780821764275,
+      "redeemedAt": 0
+    },
+    {
+      "id": "c177c04b-7eda-4d70-825b-35adf167ebd1",
+      "title": "微波炉",
+      "description": "",
+      "photoPath": "/data/user/0/com.stickergo.app/files/photos/photo_7b092283-00c6-451e-b2c5-03edcbb35ab4.jpg",
+      "costAmount": 6,
+      "currencyType": "magnet",
+      "status": "active",
+      "createdAt": 1780821748755,
+      "redeemedAt": 0
+    },
+    {
+      "id": "9b503a31-9c89-4394-8322-671fde1158db",
+      "title": "娃娃机",
+      "description": "",
+      "photoPath": "/data/user/0/com.stickergo.app/files/photos/photo_55c0d1f9-9a5f-45a1-8c53-f099119e4dc8.jpg",
+      "costAmount": 6,
+      "currencyType": "magnet",
+      "status": "active",
+      "createdAt": 1780821728811,
+      "redeemedAt": 0
+    },
+    {
+      "id": "eaf06983-b1a3-414f-b3ad-b0fac96afd19",
+      "title": "贴纸",
+      "description": "",
+      "photoPath": "/data/user/0/com.stickergo.app/files/photos/photo_93bb6ed3-df9d-4548-a698-fb2ef259172b.jpg",
+      "costAmount": 3,
+      "currencyType": "magnet",
+      "status": "active",
+      "createdAt": 1780821684974,
+      "redeemedAt": 0
+    },
+    {
+      "id": "1d0ef573-c035-4b6b-9170-84cb05e05de2",
+      "title": "贴纸",
+      "description": "",
+      "photoPath": "/data/user/0/com.stickergo.app/files/photos/photo_0e94e503-89fe-41bd-b9a7-a43856f57b0e.jpg",
+      "costAmount": 3,
+      "currencyType": "magnet",
+      "status": "active",
+      "createdAt": 1780821668579,
+      "redeemedAt": 0
+    },
+    {
+      "id": "f5fc0d31-fccd-4f82-8ef8-495268bcf5a3",
+      "title": "3d 贴纸",
+      "description": "",
+      "photoPath": "/data/user/0/com.stickergo.app/files/photos/photo_9f166967-f773-441e-b80b-aa4869cd5a5a.jpg",
+      "costAmount": 5,
+      "currencyType": "magnet",
+      "status": "active",
+      "createdAt": 1780821653488,
+      "redeemedAt": 0
+    },
+    {
+      "id": "66c24a99-81fd-4a06-8168-5700bfde12d8",
+      "title": "冰箱",
+      "description": "",
+      "photoPath": "/data/user/0/com.stickergo.app/files/photos/photo_d2c44fe3-250e-42c3-b1d2-d612c04fa432.jpg",
+      "costAmount": 3,
+      "currencyType": "magnet",
+      "status": "redeemed",
+      "createdAt": 1779116751850,
+      "redeemedAt": 1779116764015
+    },
+    {
+      "id": "67c12886-8daa-4ec3-a6a8-82b432f2ce5d",
+      "title": "测试",
+      "description": "",
+      "photoPath": "/data/user/0/com.stickergo.app/files/photos/photo_fcd9593f-e47a-4340-bd1f-d154ae54fa9d.jpg",
+      "costAmount": 5,
+      "currencyType": "magnet",
+      "status": "redeemed",
+      "createdAt": 1779116672935,
+      "redeemedAt": 1779116687813
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task-265dd4a1",
+      "type": "daily",
+      "title": "吃饭达人",
+      "icon": "🍜",
+      "magnetReward": 1,
+      "completed": true,
+      "completedCount": 1,
+      "isActive": true,
+      "monthlyProgress": 0,
+      "targetDays": 20,
+      "bonusReward": 15,
+      "history": "",
+      "lastCompletedDate": "2026-06-08",
+      "dailyLimit": 3
+    },
+    {
+      "id": "task-65f8840f",
+      "type": "daily",
+      "title": "洗刷刷",
+      "icon": "🫧",
+      "magnetReward": 1,
+      "completed": false,
+      "completedCount": 0,
+      "isActive": true,
+      "monthlyProgress": 0,
+      "targetDays": 20,
+      "bonusReward": 15,
+      "history": "",
+      "lastCompletedDate": "2026-05-29",
+      "dailyLimit": 1
+    },
+    {
+      "id": "task-a7e5b7b7",
+      "type": "daily",
+      "title": "冷水澡",
+      "icon": "🥶",
+      "magnetReward": 3,
+      "completed": true,
+      "completedCount": 1,
+      "isActive": true,
+      "monthlyProgress": 0,
+      "targetDays": 20,
+      "bonusReward": 15,
+      "history": "",
+      "lastCompletedDate": "2026-06-08",
+      "dailyLimit": 1
+    },
+    {
+      "id": "task-creative",
+      "type": "daily",
+      "title": "创意时间",
+      "icon": "🎨",
+      "magnetReward": 4,
+      "completed": false,
+      "completedCount": 0,
+      "isActive": true,
+      "monthlyProgress": 0,
+      "targetDays": 20,
+      "bonusReward": 10,
+      "history": "",
+      "lastCompletedDate": "",
+      "dailyLimit": 1
+    },
+    {
+      "id": "task-exercise",
+      "type": "daily",
+      "title": "运动",
+      "icon": "🏃",
+      "magnetReward": 4,
+      "completed": false,
+      "completedCount": 0,
+      "isActive": true,
+      "monthlyProgress": 0,
+      "targetDays": 20,
+      "bonusReward": 10,
+      "history": "",
+      "lastCompletedDate": "",
+      "dailyLimit": 1
+    },
+    {
+      "id": "task-homework",
+      "type": "daily",
+      "title": "完成作业",
+      "icon": "✏️",
+      "magnetReward": 5,
+      "completed": false,
+      "completedCount": 0,
+      "isActive": true,
+      "monthlyProgress": 0,
+      "targetDays": 20,
+      "bonusReward": 10,
+      "history": "",
+      "lastCompletedDate": "",
+      "dailyLimit": 1
+    },
+    {
+      "id": "task-kindness",
+      "type": "daily",
+      "title": "做一件好事",
+      "icon": "💝",
+      "magnetReward": 3,
+      "completed": false,
+      "completedCount": 0,
+      "isActive": true,
+      "monthlyProgress": 0,
+      "targetDays": 20,
+      "bonusReward": 10,
+      "history": "",
+      "lastCompletedDate": "",
+      "dailyLimit": 1
+    },
+    {
+      "id": "task-morning",
+      "type": "daily",
+      "title": "早起打卡",
+      "icon": "🌅",
+      "magnetReward": 3,
+      "completed": false,
+      "completedCount": 0,
+      "isActive": true,
+      "monthlyProgress": 0,
+      "targetDays": 20,
+      "bonusReward": 10,
+      "history": "",
+      "lastCompletedDate": "2026-05-18",
+      "dailyLimit": 1
+    },
+    {
+      "id": "task-reading",
+      "type": "daily",
+      "title": "阅读30分钟",
+      "icon": "📚",
+      "magnetReward": 5,
+      "completed": false,
+      "completedCount": 0,
+      "isActive": true,
+      "monthlyProgress": 0,
+      "targetDays": 20,
+      "bonusReward": 10,
+      "history": "",
+      "lastCompletedDate": "",
+      "dailyLimit": 1
+    },
+    {
+      "id": "task-tidy",
+      "type": "daily",
+      "title": "整理房间",
+      "icon": "🧹",
+      "magnetReward": 3,
+      "completed": false,
+      "completedCount": 0,
+      "isActive": true,
+      "monthlyProgress": 0,
+      "targetDays": 20,
+      "bonusReward": 10,
+      "history": "",
+      "lastCompletedDate": "",
+      "dailyLimit": 1
+    },
+    {
+      "id": "task-68f02882",
+      "type": "monthly",
+      "title": "图书馆签到",
+      "icon": "📚",
+      "magnetReward": 3,
+      "completed": true,
+      "completedCount": 1,
+      "isActive": true,
+      "monthlyProgress": 1,
+      "targetDays": 2,
+      "bonusReward": 10,
+      "history": "2026-05-19",
+      "lastCompletedDate": "2026-05-19",
+      "dailyLimit": 1
+    },
+    {
+      "id": "task-monthly-exercise",
+      "type": "monthly",
+      "title": "月度运动挑战",
+      "icon": "⚽",
+      "magnetReward": 3,
+      "completed": false,
+      "completedCount": 0,
+      "isActive": true,
+      "monthlyProgress": 0,
+      "targetDays": 15,
+      "bonusReward": 15,
+      "history": "",
+      "lastCompletedDate": "",
+      "dailyLimit": 1
+    },
+    {
+      "id": "task-monthly-reading",
+      "type": "monthly",
+      "title": "月度阅读挑战",
+      "icon": "📖",
+      "magnetReward": 3,
+      "completed": false,
+      "completedCount": 0,
+      "isActive": true,
+      "monthlyProgress": 0,
+      "targetDays": 20,
+      "bonusReward": 20,
+      "history": "",
+      "lastCompletedDate": "",
+      "dailyLimit": 1
+    }
+  ],
+  "logs": [
+    {
+      "id": "98898ad1-f365-4647-ae85-7be1af563ff6",
+      "type": "spend",
+      "amount": 2,
+      "description": "兑换: 玩手机 (-2🧲)",
+      "timestamp": 1780934473934,
+      "emotion": ""
+    },
+    {
+      "id": "7737fc5d-69d1-47ef-8db3-d5b0708c1205",
+      "type": "spend",
+      "amount": 2,
+      "description": "兑换: 玩手机 (-2🧲)",
+      "timestamp": 1780934469422,
+      "emotion": ""
+    },
+    {
+      "id": "afffb7e7-48ea-41b0-a7c3-6860504568a4",
+      "type": "earn",
+      "amount": 1,
+      "description": "完成: 吃饭达人",
+      "timestamp": 1780934440382,
+      "emotion": ""
+    },
+    {
+      "id": "2a9308f0-4195-4224-bdee-a04c491249c0",
+      "type": "earn",
+      "amount": 3,
+      "description": "完成: 冷水澡",
+      "timestamp": 1780934438213,
+      "emotion": ""
+    },
+    {
+      "id": "5b263600-18bc-45b5-95a9-0317e419a703",
+      "type": "spend",
+      "amount": 2,
+      "description": "兑换: 玩手机 (-2🧲)",
+      "timestamp": 1780934427938,
+      "emotion": ""
+    },
+    {
+      "id": "9f387a28-a778-4579-972b-2db728420c9f",
+      "type": "earn",
+      "amount": 2,
+      "description": "添加成长记录",
+      "timestamp": 1780767958544,
+      "emotion": ""
+    },
+    {
+      "id": "70cc907d-6792-49cc-b219-093ca5518420",
+      "type": "earn",
+      "amount": 3,
+      "description": "完成: 冷水澡",
+      "timestamp": 1780063775372,
+      "emotion": ""
+    },
+    {
+      "id": "4f64d46f-c161-4482-9264-2d026dc8de94",
+      "type": "earn",
+      "amount": 1,
+      "description": "完成: 洗刷刷",
+      "timestamp": 1780063772152,
+      "emotion": ""
+    },
+    {
+      "id": "21d39d2a-6f7d-4419-9a16-ac88e243159d",
+      "type": "earn",
+      "amount": 1,
+      "description": "完成: 吃饭达人",
+      "timestamp": 1780063770827,
+      "emotion": ""
+    },
+    {
+      "id": "87434a4c-e057-42d4-a2df-7131010f4cde",
+      "type": "spend",
+      "amount": 1,
+      "description": "兑换: 买玩具 (-1⭐)",
+      "timestamp": 1780063753652,
+      "emotion": ""
+    },
+    {
+      "id": "1c7c11f1-4354-4938-8441-c4a80d0f27eb",
+      "type": "spend",
+      "amount": 3,
+      "description": "兑换: 玩游戏 (-3🧲)",
+      "timestamp": 1780063745932,
+      "emotion": ""
+    },
+    {
+      "id": "e82befd3-bffa-48d8-a355-98474ececbd6",
+      "type": "spend",
+      "amount": 3,
+      "description": "兑换: 玩游戏 (-3🧲)",
+      "timestamp": 1780063740448,
+      "emotion": ""
+    },
+    {
+      "id": "52f050b3-f07d-469c-ba17-eeeae152223d",
+      "type": "spend",
+      "amount": 20,
+      "description": "兑换: 户外探险 (-20🧲)",
+      "timestamp": 1780063593998,
+      "emotion": ""
+    },
+    {
+      "id": "bf4783de-57d4-4562-acf0-5b308a9113d9",
+      "type": "earn",
+      "amount": 3,
+      "description": "完成: 图书馆签到",
+      "timestamp": 1779205626183,
+      "emotion": ""
+    },
+    {
+      "id": "7cf2f981-b502-47f4-bee5-74e49a664211",
+      "type": "earn",
+      "amount": 2,
+      "description": "添加成长记录",
+      "timestamp": 1779205319374,
+      "emotion": ""
+    },
+    {
+      "id": "3c925245-7a55-4566-90fb-1f92e8478c36",
+      "type": "earn",
+      "amount": 3,
+      "description": "完成: 做一件好事",
+      "timestamp": 1779147306082,
+      "emotion": ""
+    },
+    {
+      "id": "8d3a8130-0ca9-46e3-929b-7110bc46ed86",
+      "type": "earn",
+      "amount": 2,
+      "description": "心情转换: 处理了 愤怒 情绪",
+      "timestamp": 1779120341616,
+      "emotion": ""
+    },
+    {
+      "id": "19bbbf28-8c7c-41ec-9630-1022edcbe14a",
+      "type": "wish",
+      "amount": 3,
+      "description": "心愿达成: 冰箱",
+      "timestamp": 1779116764075,
+      "emotion": ""
+    },
+    {
+      "id": "c5708b56-2d87-4621-810b-e41328e1c2f0",
+      "type": "wish",
+      "amount": 5,
+      "description": "心愿达成: 测试",
+      "timestamp": 1779116687885,
+      "emotion": ""
+    },
+    {
+      "id": "45aedb31-2ad2-42e6-addd-415b5a22c18c",
+      "type": "homerun",
+      "amount": 0,
+      "description": "全垒打！",
+      "timestamp": 1779116646641,
+      "emotion": ""
+    },
+    {
+      "id": "4ffc933e-d722-42b1-b7d0-71deb0db3c8e",
+      "type": "earn",
+      "amount": 3,
+      "description": "完成: 整理房间",
+      "timestamp": 1779116646624,
+      "emotion": ""
+    },
+    {
+      "id": "c938d925-78ec-44f3-8830-47c5e0b7b8bd",
+      "type": "earn",
+      "amount": 5,
+      "description": "完成: 阅读30分钟",
+      "timestamp": 1779116645503,
+      "emotion": ""
+    },
+    {
+      "id": "b8c45cd7-dc07-4ede-b5c6-78b42266a222",
+      "type": "earn",
+      "amount": 3,
+      "description": "完成: 早起打卡",
+      "timestamp": 1779116645253,
+      "emotion": ""
+    },
+    {
+      "id": "95a711d3-eff2-4539-88f3-fad7152a5fa5",
+      "type": "earn",
+      "amount": 3,
+      "description": "完成: 做一件好事",
+      "timestamp": 1779116644873,
+      "emotion": ""
+    },
+    {
+      "id": "ae9d38d8-77f2-4499-b7f3-4dadace868e0",
+      "type": "earn",
+      "amount": 5,
+      "description": "完成: 完成作业",
+      "timestamp": 1779116644588,
+      "emotion": ""
+    },
+    {
+      "id": "fa1a2599-e7f8-4f35-88b7-4833a0a544d7",
+      "type": "earn",
+      "amount": 4,
+      "description": "完成: 运动",
+      "timestamp": 1779116644139,
+      "emotion": ""
+    },
+    {
+      "id": "c5ba4fde-d3dc-4167-adc6-97c5b56ebf1e",
+      "type": "earn",
+      "amount": 4,
+      "description": "完成: 创意时间",
+      "timestamp": 1779116643547,
+      "emotion": ""
+    },
+    {
+      "id": "fd226d89-1f4e-4013-a5dd-3e47c3b569d5",
+      "type": "earn",
+      "amount": 3,
+      "description": "完成: 月度阅读挑战",
+      "timestamp": 1779116641793,
+      "emotion": ""
+    },
+    {
+      "id": "733462a9-527b-45f6-8362-189b6f9c7b33",
+      "type": "earn",
+      "amount": 3,
+      "description": "完成: 月度运动挑战",
+      "timestamp": 1779116640808,
+      "emotion": ""
+    }
+  ],
+  "userPrefs": {
+    "name": "宝贝",
+    "avatar": "👦",
+    "magnets": 0,
+    "starTokens": 0,
+    "streak": 1,
+    "lastCheckInDate": "2026-06-08",
+    "totalTasksCompleted": 5,
+    "homeRuns": 0,
+    "unlockedBadges": [
+      "badge-dreamer",
+      "badge-recorder"
+    ],
+    "claimedMilestones": [
+      "milestone-2026-w21",
+      "milestone-2026-w22",
+      "milestone-2026-w24"
+    ]
+  },
+  "syncTimestamp": 1780934500248,
+  "version": 1
+}

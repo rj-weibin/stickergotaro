@@ -1,0 +1,16 @@
+version: '3.8'
+
+services:
+  backup-service:
+    build: .
+    container_name: stickergo-backup
+    ports:
+      - "8765:8765"
+    volumes:
+      # 将宿主机的目录挂载到容器内，保证备份数据持久化。
+      # 你可以修改左边的路径，比如 './data:/tmp/stickergo_backup'
+      - backup_data:/tmp/stickergo_backup
+    restart: unless-stopped
+
+volumes:
+  backup_data:

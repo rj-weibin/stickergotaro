@@ -8,6 +8,8 @@ import { MathGate } from '../../components/ui/math-gate.component'
 import RewardAnimation from '../../components/RewardAnimation'
 import { BadgeGrid } from '../../components/profile/badge-grid.component'
 import { WeeklyMilestoneCard } from '../../components/profile/weekly-milestone.component'
+import { MascotLottie } from '../../components/MascotLottie'
+import cuteBabyGirlData from '../../assets/lottie/cute_baby_girl.json'
 
 const View = TaroView as any
 const Text = TaroText as any
@@ -716,11 +718,11 @@ export default function Profile() {
   return (
     <View className="min-h-screen bg-bg-blue p-4 font-sans pb-24">
       <View className="flex items-center gap-4 mb-6 relative mt-4">
-          <View 
-             className="w-20 h-20 bg-white rounded-full flex items-center justify-center text-4xl shadow-sm border-4 border-white relative"
+          <View
+             className="w-20 h-20 bg-white rounded-full flex items-center justify-center text-4xl shadow-sm border-4 border-white relative overflow-hidden"
              onClick={() => setIsEditingProfile(true)}
           >
-             <Text>{user.avatar || '�'}</Text>
+             <MascotLottie animationData={cuteBabyGirlData} size={72} loop={true} fallbackEmoji={user.avatar || '👦'} />
              <View className="absolute bottom-0 right-0 w-6 h-6 bg-white border border-slate-200 rounded-full flex items-center justify-center shadow-sm">
                   <Text className="text-[12px]">✏️</Text>
              </View>

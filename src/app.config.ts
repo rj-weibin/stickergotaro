@@ -23,13 +23,13 @@ export default defineAppConfig({
     list: [
       {
         pagePath: 'pages/home/index',
-        text: '今日',
+        text: '任务',
         iconPath: './assets/icons/home.png',
         selectedIconPath: './assets/icons/home-active.png'
       },
       {
         pagePath: 'pages/shop/index',
-        text: '梦想屋',
+        text: '商店',
         iconPath: './assets/icons/shop.png',
         selectedIconPath: './assets/icons/shop-active.png'
       },
@@ -41,13 +41,13 @@ export default defineAppConfig({
       },
       {
         pagePath: 'pages/badges/index',
-        text: '勋章',
+        text: '徽章',
         iconPath: './assets/icons/chart.png',
         selectedIconPath: './assets/icons/chart-active.png'
       },
       {
         pagePath: 'pages/profile/index',
-        text: '家长',
+        text: '我的',
         iconPath: './assets/icons/user.png',
         selectedIconPath: './assets/icons/user-active.png'
       }

@@ -1,5 +1,5 @@
 // Global back-button handler stack for Android back gesture / hardware back button.
-// Components push a close-handler when a modal opens; the Capacitor backButton event
+// Components push a close-handler when a modal opens; a back-button event
 // pops the top handler and calls it, preventing the default "exit app" behaviour.
 type Handler = () => void
 

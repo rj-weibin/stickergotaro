@@ -22,6 +22,20 @@ interface MathGateProps {
     onSuccess: () => void;
 }
 
+function genProblem() {
+    // 10 以内加减法，结果也在 10 以内
+    const isAdd = Math.random() < 0.5
+    if (isAdd) {
+        const a = Math.floor(Math.random() * 9) + 1   // 1..9
+        const b = Math.floor(Math.random() * (10 - a)) + 1 // 1..(10-a)
+        return { q: `${a} + ${b}`, a: a + b }
+    } else {
+        const a = Math.floor(Math.random() * 9) + 2   // 2..10
+        const b = Math.floor(Math.random() * (a - 1)) + 1 // 1..(a-1)
+        return { q: `${a} - ${b}`, a: a - b }
+    }
+}
+
 export function MathGate({ isOpen, onClose, onSuccess }: MathGateProps) {
     const [mathProblem, setMathProblem] = useState({ q: '', a: 0 });
     const [showTip, setShowTip] = useState(false);
@@ -29,17 +43,10 @@ export function MathGate({ isOpen, onClose, onSuccess }: MathGateProps) {
 
     useEffect(() => {
         if (isOpen) {
-            startVerification();
+            setMathProblem(genProblem());
             setShowTip(false);
         }
     }, [isOpen]);
-
-    const startVerification = () => {
-        const a = Math.floor(Math.random() * 5); 
-        const b = Math.floor(Math.random() * (10 - a));
-        const safeA = a === 0 && b === 0 ? 1 : a;
-        setMathProblem({ q: `${safeA} + ${b}`, a: safeA + b });
-    }
 
     const checkAnswer = (val: number) => {
         if (val === mathProblem.a) {
@@ -47,17 +54,14 @@ export function MathGate({ isOpen, onClose, onSuccess }: MathGateProps) {
             const randomTip = PARENT_TIPS[Math.floor(Math.random() * PARENT_TIPS.length)];
             setCurrentTip(randomTip);
             setShowTip(true);
-            
+
             // 展示提示的时间调短一半
             setTimeout(() => {
                 setShowTip(false);
                 onSuccess();
             }, 1250);
-        } else {
-            Taro.showToast({ title: '算错了哦', icon: 'error' });
-            Taro.vibrateLong();
-            setTimeout(() => startVerification(), 500);
         }
+        // 错误：无反应（不关闭、不报错、不换题）
     }
 
     if (!isOpen) return null;
@@ -65,7 +69,7 @@ export function MathGate({ isOpen, onClose, onSuccess }: MathGateProps) {
     return (
         <View className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-6" onClick={onClose}>
             <View className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl text-center relative overflow-hidden" onClick={(e) => e.stopPropagation()}>
-                
+
                 {showTip ? (
                     <View className="animate-fade-in flex flex-col items-center justify-center py-6">
                         <Text className="text-4xl mb-4">💡</Text>
@@ -89,7 +93,6 @@ export function MathGate({ isOpen, onClose, onSuccess }: MathGateProps) {
                                 </View>
                             ))}
                         </View>
-                        <Text onClick={onClose} className="text-sm text-slate-400 underline py-2 block">取消操作</Text>
                     </>
                 )}
             </View>

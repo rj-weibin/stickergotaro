@@ -1,0 +1,45 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Body -->
+    <path
+        android:fillColor="#E53935"
+        android:pathData="M24,4C13,4 8,14 8,24c0,12 6,20 16,20s16,-8 16,-20C40,14 35,4 24,4z"/>
+    <!-- Left eye -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M16,18m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0"/>
+    <path
+        android:fillColor="#1A1A1A"
+        android:pathData="M16,19m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0"/>
+    <!-- Right eye -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M32,18m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0"/>
+    <path
+        android:fillColor="#1A1A1A"
+        android:pathData="M32,19m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0"/>
+    <!-- Angry eyebrows -->
+    <path
+        android:fillColor="#7F0000"
+        android:pathData="M12,13L20,15L12,15Z"/>
+    <path
+        android:fillColor="#7F0000"
+        android:pathData="M36,13L28,15L36,15Z"/>
+    <!-- Mouth (angry teeth) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M16,30L18,34L20,30L22,34L24,30L26,34L28,30L30,34L32,30"/>
+    <path
+        android:fillColor="#7F0000"
+        android:pathData="M16,30C16,30 20,38 24,38S32,30 32,30L30,34L28,30L26,34L24,30L22,34L20,30L18,34Z"/>
+    <!-- Horns -->
+    <path
+        android:fillColor="#B71C1C"
+        android:pathData="M14,6L12,0L17,5Z"/>
+    <path
+        android:fillColor="#B71C1C"
+        android:pathData="M34,6L36,0L31,5Z"/>
+</vector>

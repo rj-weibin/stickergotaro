@@ -1,0 +1,55 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Body -->
+    <path
+        android:fillColor="#1E88E5"
+        android:pathData="M24,4C13,4 8,14 8,24c0,12 6,20 16,20s16,-8 16,-20C40,14 35,4 24,4z"/>
+    <!-- Left eye -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M16,20m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0"/>
+    <path
+        android:fillColor="#1A1A1A"
+        android:pathData="M16,21m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0"/>
+    <!-- Right eye -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M32,20m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0"/>
+    <path
+        android:fillColor="#1A1A1A"
+        android:pathData="M32,21m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0"/>
+    <!-- Sad eyebrows -->
+    <path
+        android:fillColor="#0D47A1"
+        android:strokeWidth="1.5"
+        android:strokeColor="#0D47A1"
+        android:pathData="M12,16Q16,18 20,16"/>
+    <path
+        android:fillColor="#0D47A1"
+        android:strokeWidth="1.5"
+        android:strokeColor="#0D47A1"
+        android:pathData="M28,16Q32,18 36,16"/>
+    <!-- Mouth (sad frown) -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeWidth="2.5"
+        android:strokeColor="#0D47A1"
+        android:pathData="M18,36Q24,30 30,36"/>
+    <!-- Teardrops -->
+    <path
+        android:fillColor="#90CAF9"
+        android:pathData="M14,26C14,26 12,30 14,31S16,28 14,26Z"/>
+    <path
+        android:fillColor="#90CAF9"
+        android:pathData="M34,26C34,26 32,30 34,31S36,28 34,26Z"/>
+    <!-- Small horn-ears -->
+    <path
+        android:fillColor="#1565C0"
+        android:pathData="M12,8L10,2L16,6Z"/>
+    <path
+        android:fillColor="#1565C0"
+        android:pathData="M36,8L38,2L32,6Z"/>
+</vector>

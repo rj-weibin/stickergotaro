@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>磁贴成长纪 — Kotlin 原生迁移计划</title>
+<style>
+:root {
+  --primary: #4f46e5;
+  --primary-light: #e0e7ff;
+  --accent: #f59e0b;
+  --bg: #f8fafc;
+  --card: #ffffff;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --success: #10b981;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  padding: 20px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+h1 { font-size: 1.8rem; margin-bottom: 8px; color: var(--primary); }
+h2 { font-size: 1.3rem; margin: 32px 0 16px; color: var(--text); border-bottom: 2px solid var(--primary-light); padding-bottom: 8px; }
+h3 { font-size: 1.05rem; margin: 20px 0 10px; color: var(--muted); }
+.subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 24px; }
+.progress-bar {
+  background: var(--border);
+  border-radius: 12px;
+  height: 24px;
+  margin: 16px 0 8px;
+  overflow: hidden;
+  position: relative;
+}
+.progress-fill {
+  background: linear-gradient(90deg, var(--primary), #7c3aed);
+  height: 100%;
+  border-radius: 12px;
+  transition: width 0.5s ease;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 8px;
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 700;
+  min-width: 45px;
+}
+.progress-text { text-align: center; font-size: 0.8rem; color: var(--muted); margin-bottom: 24px; }
+.phase {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.phase-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  cursor: pointer;
+  user-select: none;
+}
+.phase-header:hover { opacity: 0.8; }
+.phase-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  flex-shrink: 0;
+}
+.phase-title { font-weight: 700; font-size: 1.1rem; }
+.phase-meta { font-size: 0.8rem; color: var(--muted); }
+.phase-badge {
+  margin-left: auto;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+.badge-pending { background: var(--border); color: var(--muted); }
+.badge-active { background: #dbeafe; color: #2563eb; }
+.badge-done { background: #d1fae5; color: #065f46; }
+.task-list { list-style: none; padding: 0; }
+.task-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  margin-bottom: 4px;
+  transition: background 0.15s;
+}
+.task-item:hover { background: var(--bg); }
+.task-item input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--primary);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.task-label { flex: 1; font-size: 0.9rem; cursor: pointer; }
+.task-label.done { text-decoration: line-through; color: var(--muted); }
+.task-tag {
+  font-size: 0.65rem;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-weight: 600;
+  white-space: nowrap;
+  margin-left: 4px;
+}
+.tag-req { background: #fee2e2; color: #991b1b; }
+.tag-tech { background: #e0e7ff; color: #3730a3; }
+.tag-test { background: #d1fae5; color: #065f46; }
+.tag-design { background: #fef3c7; color: #92400e; }
+.section-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.info-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+}
+.info-card h4 { font-size: 0.85rem; color: var(--primary); margin-bottom: 8px; }
+.info-card ul { list-style: disc; padding-left: 20px; font-size: 0.82rem; color: var(--muted); }
+.info-card li { margin-bottom: 4px; }
+table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 12px; }
+th, td { padding: 8px 12px; border: 1px solid var(--border); text-align: left; }
+th { background: var(--primary-light); font-weight: 600; }
+.collapsible-body { display: none; }
+.collapsible-body.open { display: block; }
+.toggle-arrow { transition: transform 0.2s; display: inline-block; }
+.toggle-arrow.open { transform: rotate(90deg); }
+.stats-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.stat-box {
+  flex: 1;
+  min-width: 140px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+}
+.stat-num { font-size: 1.6rem; font-weight: 800; color: var(--primary); }
+.stat-label { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+.arch-diagram {
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0e7ff 100%);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  margin: 16px 0;
+  font-family: 'Courier New', monospace;
+  font-size: 0.78rem;
+  white-space: pre;
+  overflow-x: auto;
+  line-height: 1.5;
+}
+footer {
+  text-align: center;
+  padding: 32px 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+@media (max-width: 600px) {
+  body { padding: 12px; }
+  .phase { padding: 16px; }
+  h1 { font-size: 1.4rem; }
+}
+</style>
+</head>
+<body>
+
+<h1>🚀 磁贴成长纪 — Kotlin 原生 Android 迁移计划</h1>
+<p class="subtitle">
+  从 Taro + React + Capacitor (Web) → 纯 Kotlin + Jetpack Compose (原生 Android)<br>
+  创建日期：2026-05-17 &nbsp;|&nbsp; 预计周期：6–8 周 &nbsp;|&nbsp; 目标版本：Android 8.0+ (API 26+)
+</p>
+
+<!-- Progress -->
+<div class="progress-bar">
+  <div class="progress-fill" id="progressFill" style="width: 0%"><span id="progressText">0%</span></div>
+</div>
+<p class="progress-text" id="progressLabel">完成 0 / 58 项任务</p>
+
+<!-- Stats -->
+<div class="stats-row">
+  <div class="stat-box"><div class="stat-num" id="statReq">0</div><div class="stat-label">需求项完成</div></div>
+  <div class="stat-box"><div class="stat-num" id="statTech">0</div><div class="stat-label">技术项完成</div></div>
+  <div class="stat-box"><div class="stat-num" id="statTest">0</div><div class="stat-label">测试项完成</div></div>
+  <div class="stat-box"><div class="stat-num" id="statDesign">0</div><div class="stat-label">设计项完成</div></div>
+</div>
+
+<!-- ==================== OVERVIEW ==================== -->
+<h2>📋 项目概述</h2>
+
+<div class="section-grid">
+  <div class="info-card">
+    <h4>当前技术栈 (Web)</h4>
+    <ul>
+      <li>Taro 3.6 + React 18 + TypeScript</li>
+      <li>Zustand (状态管理 + localStorage 持久化)</li>
+      <li>TailwindCSS (样式)</li>
+      <li>Capacitor 6 (Android WebView 容器)</li>
+      <li>Canvas API (图片 1:1 裁切)</li>
+      <li>Web Audio API (音效)</li>
+      <li>Lottie (成就动画)</li>
+    </ul>
+  </div>
+  <div class="info-card">
+    <h4>目标技术栈 (Native)</h4>
+    <ul>
+      <li>Kotlin 2.0 + Jetpack Compose (UI)</li>
+      <li>Material Design 3 (设计系统)</li>
+      <li>Room Database (SQLite 持久化)</li>
+      <li>Hilt (依赖注入)</li>
+      <li>CameraX / MediaStore (图片拍照/选择)</li>
+      <li>Coil (图片加载 + 变换)</li>
+      <li>Lottie Compose (动画)</li>
+      <li>DataStore (用户偏好)</li>
+      <li>Navigation Compose (5 Tab + 子页面路由)</li>
+    </ul>
+  </div>
+</div>
+
+<!-- Architecture Diagram -->
+<h3>🏗️ 目标架构</h3>
+<div class="arch-diagram">
+┌──────────────────────────────────────────────────────────┐
+│                    Presentation Layer                      │
+│  ┌─────────┐ ┌──────────┐ ┌──────────┐ ┌─────┐ ┌──────┐│
+│  │ 今日Tab │ │ 梦想屋Tab │ │ 记录Tab  │ │勋章 │ │家长  ││
+│  │HomeScreen│ │ShopScreen│ │RecordScr.│ │Badge│ │Profile││
+│  └────┬────┘ └─────┬────┘ └─────┬────┘ └──┬──┘ └───┬──┘│
+│       └──────────┬──┴────────────┴──────────┴────────┘   │
+│            Navigation Compose (Bottom NavBar)             │
+├──────────────────────────────────────────────────────────┤
+│                    ViewModel Layer                         │
+│  HomeVM · ShopVM · RecordVM · BadgeVM · ProfileVM         │
+│  (StateFlow, SharedFlow, SavedStateHandle)                │
+├──────────────────────────────────────────────────────────┤
+│                    Domain / Use Cases                      │
+│  CompleteTaskUC · RedeemWishUC · AddRecordUC · etc.       │
+├──────────────────────────────────────────────────────────┤
+│                    Data Layer                              │
+│  ┌──────────────┐  ┌───────────────┐  ┌───────────────┐ │
+│  │ Room DB      │  │ DataStore     │  │ File Storage  │ │
+│  │(Tasks,Wishes,│  │(UserPrefs,    │  │(Photos in     │ │
+│  │ Records,Logs)│  │ Settings)     │  │ app internal) │ │
+│  └──────────────┘  └───────────────┘  └───────────────┘ │
+├──────────────────────────────────────────────────────────┤
+│                    Platform Services                       │
+│  HapticService · SoundService · NotificationService       │
+│  CameraService · ImageCropUtil · BadgeEngine              │
+└──────────────────────────────────────────────────────────┘
+</div>
+
+<!-- ==================== DATA MODEL ==================== -->
+<h2>🗄️ 数据模型映射</h2>
+<table>
+  <thead>
+    <tr><th>Web (TS Interface)</th><th>Native (Room Entity)</th><th>说明</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>User</td><td>UserEntity / DataStore prefs</td><td>magnets, starTokens, streak, badges 等拆分存储</td></tr>
+    <tr><td>Task</td><td>TaskEntity</td><td>增加 Flow 观察，支持 daily/monthly 类型</td></tr>
+    <tr><td>Reward</td><td>RewardEntity</td><td>预设 + 可自定义</td></tr>
+    <tr><td>WishItem</td><td>WishEntity</td><td>photo 改为文件路径而非 base64</td></tr>
+    <tr><td>TimelinePost</td><td>RecordEntity</td><td>photo 改为文件路径, category enum</td></tr>
+    <tr><td>Log</td><td>LogEntity</td><td>保留完整流水</td></tr>
+    <tr><td>BadgeDef (config)</td><td>BadgeDefinition (sealed class)</td><td>编译期常量 + 动态解锁状态</td></tr>
+  </tbody>
+</table>
+
+<!-- ==================== PHASES ==================== -->
+<h2>🗓️ 迁移阶段</h2>
+
+<!-- PHASE 0 -->
+<div class="phase">
+  <div class="phase-header" onclick="togglePhase(this)">
+    <div class="phase-icon" style="background:#e0e7ff;">📐</div>
+    <div>
+      <div class="phase-title"><span class="toggle-arrow">▶</span> Phase 0 — 项目脚手架 & 基础设施</div>
+      <div class="phase-meta">预计 3–4 天 · 初始化项目结构</div>
+    </div>
+    <span class="phase-badge badge-pending" id="badge-p0">待开始</span>
+  </div>
+  <div class="collapsible-body">
+    <ul class="task-list">
+      <li class="task-item"><input type="checkbox" data-tag="tech" onchange="save()"><label class="task-label" onclick="toggle(this)">创建 Android 项目 (com.stickergo.app), minSdk=26, compileSdk=35</label><span class="task-tag tag-tech">技术</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="tech" onchange="save()"><label class="task-label" onclick="toggle(this)">配置 Gradle: Kotlin 2.0, Compose BOM, Hilt, Room, Navigation, Coil, Lottie</label><span class="task-tag tag-tech">技术</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="tech" onchange="save()"><label class="task-label" onclick="toggle(this)">搭建多 module 结构: :app, :core:data, :core:domain, :core:ui, :feature:*</label><span class="task-tag tag-tech">技术</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="tech" onchange="save()"><label class="task-label" onclick="toggle(this)">配置 Room Database (AppDatabase) + Migration helper</label><span class="task-tag tag-tech">技术</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="tech" onchange="save()"><label class="task-label" onclick="toggle(this)">配置 DataStore (UserPreferences: magnets, starTokens, streak…)</label><span class="task-tag tag-tech">技术</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="tech" onchange="save()"><label class="task-label" onclick="toggle(this)">设置 Hilt DI modules (DatabaseModule, PrefsModule, ServiceModule)</label><span class="task-tag tag-tech">技术</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="tech" onchange="save()"><label class="task-label" onclick="toggle(this)">配置 Navigation Compose + 5 Tab BottomNavBar 骨架</label><span class="task-tag tag-tech">技术</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="design" onchange="save()"><label class="task-label" onclick="toggle(this)">定义 Material3 Theme (colors, typography, shapes) 参照当前 UI</label><span class="task-tag tag-design">设计</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="test" onchange="save()"><label class="task-label" onclick="toggle(this)">验证空壳 App 能在三星设备上正常启动 + Tab 切换流畅</label><span class="task-tag tag-test">测试</span></li>
+    </ul>
+  </div>
+</div>
+
+<!-- PHASE 1 -->
+<div class="phase">
+  <div class="phase-header" onclick="togglePhase(this)">
+    <div class="phase-icon" style="background:#dcfce7;">🏠</div>
+    <div>
+      <div class="phase-title"><span class="toggle-arrow">▶</span> Phase 1 — 今日 Tab (核心任务系统)</div>
+      <div class="phase-meta">预计 5–7 天 · 任务完成 + 奖励磁贴</div>
+    </div>
+    <span class="phase-badge badge-pending" id="badge-p1">待开始</span>
+  </div>
+  <div class="collapsible-body">
+    <ul class="task-list">
+      <li class="task-item"><input type="checkbox" data-tag="req" onchange="save()"><label class="task-label" onclick="toggle(this)">实现 TaskEntity + TaskDao (CRUD, 每日重置, 月度打卡记录)</label><span class="task-tag tag-req">需求</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="tech" onchange="save()"><label class="task-label" onclick="toggle(this)">HomeViewModel: 加载 today tasks, 完成任务, 磁贴奖励逻辑</label><span class="task-tag tag-tech">技术</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="req" onchange="save()"><label class="task-label" onclick="toggle(this)">日任务完成动画 (Lottie Compose) + Haptics 反馈</label><span class="task-tag tag-req">需求</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="req" onchange="save()"><label class="task-label" onclick="toggle(this)">全垒打 (HomeRun) 检测 + 特殊动画奖励</label><span class="task-tag tag-req">需求</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="req" onchange="save()"><label class="task-label" onclick="toggle(this)">每日自动重置 + 连续打卡 streak 计算</label><span class="task-tag tag-req">需求</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="req" onchange="save()"><label class="task-label" onclick="toggle(this)">快捷入口: 成长记录 / 心情转换按钮</label><span class="task-tag tag-req">需求</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="design" onchange="save()"><label class="task-label" onclick="toggle(this)">实现任务卡片 UI (渐变背景, 图标, 完成态划线, 动效)</label><span class="task-tag tag-design">设计</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="tech" onchange="save()"><label class="task-label" onclick="toggle(this)">SoundService: 使用 SoundPool 播放音效 (earn/bonus/fanfare)</label><span class="task-tag tag-tech">技术</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="test" onchange="save()"><label class="task-label" onclick="toggle(this)">单元测试: 每日重置/streak/homerun 判定逻辑</label><span class="task-tag tag-test">测试</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="test" onchange="save()"><label class="task-label" onclick="toggle(this)">UI 测试: 完成任务后磁贴余额更新 + 动画播放</label><span class="task-tag tag-test">测试</span></li>
+    </ul>
+  </div>
+</div>
+
+<!-- PHASE 2 -->
+<div class="phase">
+  <div class="phase-header" onclick="togglePhase(this)">
+    <div class="phase-icon" style="background:#fef3c7;">🏪</div>
+    <div>
+      <div class="phase-title"><span class="toggle-arrow">▶</span> Phase 2 — 梦想屋 Tab (心愿 + 兑换)</div>
+      <div class="phase-meta">预计 5–6 天 · 心愿卡 + 即时奖励 + 数学验证</div>
+    </div>
+    <span class="phase-badge badge-pending" id="badge-p2">待开始</span>
+  </div>
+  <div class="collapsible-body">
+    <ul class="task-list">
+      <li class="task-item"><input type="checkbox" data-tag="req" onchange="save()"><label class="task-label" onclick="toggle(this)">WishEntity + WishDao: 心愿 CRUD, 状态 (active/redeemed)</label><span class="task-tag tag-req">需求</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="req" onchange="save()"><label class="task-label" onclick="toggle(this)">添加心愿: 拍照/相册选图 → CenterCrop 1:1 → 保存文件</label><span class="task-tag tag-req">需求</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="tech" onchange="save()"><label class="task-label" onclick="toggle(this)">ImageCropUtil: 使用 Bitmap + Matrix 实现 1:1 居中裁切 (max 800px)</label><span class="task-tag tag-tech">技术</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="req" onchange="save()"><label class="task-label" onclick="toggle(this)">心愿详情 + 替换照片 (点击重新拍摄/选图)</label><span class="task-tag tag-req">需求</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="req" onchange="save()"><label class="task-label" onclick="toggle(this)">心愿兑换: 扣磁贴/许愿星 → 数学验证门 → 心愿实现动画</label><span class="task-tag tag-req">需求</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="req" onchange="save()"><label class="task-label" onclick="toggle(this)">心愿实现后自动创建 TimelinePost (category=wish)</label><span class="task-tag tag-req">需求</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="req" onchange="save()"><label class="task-label" onclick="toggle(this)">即时奖励卡片网格 + 兑换流程</label><span class="task-tag tag-req">需求</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="tech" onchange="save()"><label class="task-label" onclick="toggle(this)">MathGateDialog: 随机加减法验证 (家长验证)</label><span class="task-tag tag-tech">技术</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="design" onchange="save()"><label class="task-label" onclick="toggle(this)">心愿卡片 UI: 进度条 + 渐变卡 + 余额展示</label><span class="task-tag tag-design">设计</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="test" onchange="save()"><label class="task-label" onclick="toggle(this)">测试: 余额不足阻断 / 兑换后余额正确 / 照片保存完整</label><span class="task-tag tag-test">测试</span></li>
+    </ul>
+  </div>
+</div>
+
+<!-- PHASE 3 -->
+<div class="phase">
+  <div class="phase-header" onclick="togglePhase(this)">
+    <div class="phase-icon" style="background:#fce7f3;">📖</div>
+    <div>
+      <div class="phase-title"><span class="toggle-arrow">▶</span> Phase 3 — 记录 Tab (成长时间轴)</div>
+      <div class="phase-meta">预计 4–5 天 · 时间轴 + 照片 + 分类筛选</div>
+    </div>
+    <span class="phase-badge badge-pending" id="badge-p3">待开始</span>
+  </div>
+  <div class="collapsible-body">
+    <ul class="task-list">
+      <li class="task-item"><input type="checkbox" data-tag="req" onchange="save()"><label class="task-label" onclick="toggle(this)">RecordEntity + RecordDao: 支持 7 种 category (含 wish)</label><span class="task-tag tag-req">需求</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="req" onchange="save()"><label class="task-label" onclick="toggle(this)">新建记录: 文字 + 可选照片 + 分类 + 标签 + 磁贴奖励</label><span class="task-tag tag-req">需求</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="req" onchange="save()"><label class="task-label" onclick="toggle(this)">记录详情: 查看 + 替换照片 + 删除</label><span class="task-tag tag-req">需求</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="req" onchange="save()"><label class="task-label" onclick="toggle(this)">分类筛选 Chip Row (全部 / 成长 / 情绪 / 家庭 / … / 心愿实现)</label><span class="task-tag tag-req">需求</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="design" onchange="save()"><label class="task-label" onclick="toggle(this)">时间轴 UI: 日期分组 + 左侧竖线 + 圆点 + 卡片 + Coil 图片</label><span class="task-tag tag-design">设计</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="tech" onchange="save()"><label class="task-label" onclick="toggle(this)">LazyColumn + stickyHeader 实现日期分组滚动</label><span class="task-tag tag-tech">技术</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="test" onchange="save()"><label class="task-label" onclick="toggle(this)">测试: 添加记录 → 列表刷新 / 筛选过滤正确 / 删除回收磁贴</label><span class="task-tag tag-test">测试</span></li>
+    </ul>
+  </div>
+</div>
+
+<!-- PHASE 4 -->
+<div class="phase">
+  <div class="phase-header" onclick="togglePhase(this)">
+    <div class="phase-icon" style="background:#f3e8ff;">🏅</div>
+    <div>
+      <div class="phase-title"><span class="toggle-arrow">▶</span> Phase 4 — 勋章 Tab (成就系统)</div>
+      <div class="phase-meta">预计 3–4 天 · 徽章解锁 + 展示</div>
+    </div>
+    <span class="phase-badge badge-pending" id="badge-p4">待开始</span>
+  </div>
+  <div class="collapsible-body">
+    <ul class="task-list">
+      <li class="task-item"><input type="checkbox" data-tag="req" onchange="save()"><label class="task-label" onclick="toggle(this)">10 个徽章定义 (sealed class BadgeDefinition) 含解锁条件</label><span class="task-tag tag-req">需求</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="req" onchange="save()"><label class="task-label" onclick="toggle(this)">BadgeEngine: 自动检查解锁条件 (streak/月度/心愿/记录数/全垒打)</label><span class="task-tag tag-req">需求</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="design" onchange="save()"><label class="task-label" onclick="toggle(this)">勋章网格: 已获得彩色 + 未获得灰色 + 进度百分比</label><span class="task-tag tag-design">设计</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="req" onchange="save()"><label class="task-label" onclick="toggle(this)">新徽章解锁通知弹窗 + 解锁动画 (Lottie)</label><span class="task-tag tag-req">需求</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="test" onchange="save()"><label class="task-label" onclick="toggle(this)">测试: 满足条件自动解锁 / 不重复解锁 / 进度计算正确</label><span class="task-tag tag-test">测试</span></li>
+    </ul>
+  </div>
+</div>
+
+<!-- PHASE 5 -->
+<div class="phase">
+  <div class="phase-header" onclick="togglePhase(this)">
+    <div class="phase-icon" style="background:#fee2e2;">👨‍👩‍👧</div>
+    <div>
+      <div class="phase-title"><span class="toggle-arrow">▶</span> Phase 5 — 家长 Tab (管理后台)</div>
+      <div class="phase-meta">预计 4–5 天 · 里程碑 + 许愿星 + 管理面板</div>
+    </div>
+    <span class="phase-badge badge-pending" id="badge-p5">待开始</span>
+  </div>
+  <div class="collapsible-body">
+    <ul class="task-list">
+      <li class="task-item"><input type="checkbox" data-tag="req" onchange="save()"><label class="task-label" onclick="toggle(this)">个人信息卡 + 磁贴/许愿星统计显示</label><span class="task-tag tag-req">需求</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="req" onchange="save()"><label class="task-label" onclick="toggle(this)">本周里程碑: 进度条 + 每 20 磁贴换 1 许愿星逻辑</label><span class="task-tag tag-req">需求</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="req" onchange="save()"><label class="task-label" onclick="toggle(this)">许愿星使用弹窗 (立即实现心愿)</label><span class="task-tag tag-req">需求</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="req" onchange="save()"><label class="task-label" onclick="toggle(this)">任务管理: 增删改排序 (admin 入口)</label><span class="task-tag tag-req">需求</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="req" onchange="save()"><label class="task-label" onclick="toggle(this)">奖励管理: 增删改排序 (admin 入口)</label><span class="task-tag tag-req">需求</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="design" onchange="save()"><label class="task-label" onclick="toggle(this)">里程碑进度 UI (金色星星 + 20/40/60/80 刻度)</label><span class="task-tag tag-design">设计</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="test" onchange="save()"><label class="task-label" onclick="toggle(this)">测试: 里程碑领取不重复 / 管理面板 CRUD 正确性</label><span class="task-tag tag-test">测试</span></li>
+    </ul>
+  </div>
+</div>
+
+<!-- PHASE 6 -->
+<div class="phase">
+  <div class="phase-header" onclick="togglePhase(this)">
+    <div class="phase-icon" style="background:#ccfbf1;">🔧</div>
+    <div>
+      <div class="phase-title"><span class="toggle-arrow">▶</span> Phase 6 — 平台能力 & 优化</div>
+      <div class="phase-meta">预计 3–4 天 · 手势 / 通知 / 性能 / 数据迁移</div>
+    </div>
+    <span class="phase-badge badge-pending" id="badge-p6">待开始</span>
+  </div>
+  <div class="collapsible-body">
+    <ul class="task-list">
+      <li class="task-item"><input type="checkbox" data-tag="tech" onchange="save()"><label class="task-label" onclick="toggle(this)">Android 返回手势: predictive back + modal 关闭栈</label><span class="task-tag tag-tech">技术</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="tech" onchange="save()"><label class="task-label" onclick="toggle(this)">每日提醒通知 (AlarmManager / WorkManager)</label><span class="task-tag tag-tech">技术</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="tech" onchange="save()"><label class="task-label" onclick="toggle(this)">Splash Screen API (Android 12+ 冷启动动画)</label><span class="task-tag tag-tech">技术</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="tech" onchange="save()"><label class="task-label" onclick="toggle(this)">数据迁移工具: 从旧 Capacitor WebView localStorage 导入到 Room</label><span class="task-tag tag-tech">技术</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="tech" onchange="save()"><label class="task-label" onclick="toggle(this)">ProGuard / R8 配置 + APK 大小优化 (< 15MB)</label><span class="task-tag tag-tech">技术</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="test" onchange="save()"><label class="task-label" onclick="toggle(this)">性能: 冷启动 < 800ms, Tab 切换 < 16ms/frame</label><span class="task-tag tag-test">测试</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="test" onchange="save()"><label class="task-label" onclick="toggle(this)">三星设备兼容: 导航栏 / 状态栏适配 / 手势冲突</label><span class="task-tag tag-test">测试</span></li>
+    </ul>
+  </div>
+</div>
+
+<!-- PHASE 7 -->
+<div class="phase">
+  <div class="phase-header" onclick="togglePhase(this)">
+    <div class="phase-icon" style="background:#dbeafe;">✅</div>
+    <div>
+      <div class="phase-title"><span class="toggle-arrow">▶</span> Phase 7 — 集成测试 & 发布准备</div>
+      <div class="phase-meta">预计 3–4 天 · E2E / 回归 / 签名发布</div>
+    </div>
+    <span class="phase-badge badge-pending" id="badge-p7">待开始</span>
+  </div>
+  <div class="collapsible-body">
+    <ul class="task-list">
+      <li class="task-item"><input type="checkbox" data-tag="test" onchange="save()"><label class="task-label" onclick="toggle(this)">端到端测试: 完整用户流程 (新建任务→完成→攒磁贴→兑换心愿→记录)</label><span class="task-tag tag-test">测试</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="test" onchange="save()"><label class="task-label" onclick="toggle(this)">所有 Tab 切换 + 弹窗开关 + 返回手势回归测试</label><span class="task-tag tag-test">测试</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="test" onchange="save()"><label class="task-label" onclick="toggle(this)">照片相关全流程: 拍照/相册/裁切/保存/替换/删除</label><span class="task-tag tag-test">测试</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="test" onchange="save()"><label class="task-label" onclick="toggle(this)">数据持久化: 杀进程重启后数据完整性</label><span class="task-tag tag-test">测试</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="tech" onchange="save()"><label class="task-label" onclick="toggle(this)">Release 签名配置 + AAB 生成</label><span class="task-tag tag-tech">技术</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="tech" onchange="save()"><label class="task-label" onclick="toggle(this)">版本号规范: versionCode=2, versionName="2.0.0-native"</label><span class="task-tag tag-tech">技术</span></li>
+      <li class="task-item"><input type="checkbox" data-tag="test" onchange="save()"><label class="task-label" onclick="toggle(this)">ADB 自动化验收: 截图对比各页面视觉一致性</label><span class="task-tag tag-test">测试</span></li>
+    </ul>
+  </div>
+</div>
+
+<!-- ==================== TESTING ==================== -->
+<h2>🧪 测试方案</h2>
+
+<div class="section-grid">
+  <div class="info-card">
+    <h4>单元测试 (JUnit 5 + Turbine)</h4>
+    <ul>
+      <li>ViewModel 状态变化验证</li>
+      <li>Use Case 业务逻辑 (磁贴计算/streak/badge 解锁)</li>
+      <li>Room DAO 数据操作正确性</li>
+      <li>ImageCropUtil 裁切尺寸验证</li>
+      <li>覆盖率目标: ≥ 80% (domain + data 层)</li>
+    </ul>
+  </div>
+  <div class="info-card">
+    <h4>UI 测试 (Compose Test)</h4>
+    <ul>
+      <li>各 Screen composable 渲染验证</li>
+      <li>点击/滑动/输入等交互测试</li>
+      <li>弹窗打开/关闭/返回手势</li>
+      <li>LazyColumn 滚动与性能 frame stats</li>
+      <li>底部导航切换 + deep link</li>
+    </ul>
+  </div>
+  <div class="info-card">
+    <h4>集成测试 (Espresso + ADB)</h4>
+    <ul>
+      <li>完整用户旅程自动化 (10 条核心 flow)</li>
+      <li>相机/相册调用 mock (Intents)</li>
+      <li>进程杀死后恢复 (onSaveInstanceState)</li>
+      <li>跨 Tab 数据一致性验证</li>
+      <li>三星设备实机验收 (RFCRA0QXDRM)</li>
+    </ul>
+  </div>
+  <div class="info-card">
+    <h4>性能测试</h4>
+    <ul>
+      <li>冷启动时间 < 800ms (Macrobenchmark)</li>
+      <li>Tab 切换 janky frames = 0</li>
+      <li>图片加载不阻塞主线程 (StrictMode)</li>
+      <li>内存泄漏检测 (LeakCanary)</li>
+      <li>APK 大小 < 15MB (resources shrink)</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ==================== RISK ==================== -->
+<h2>⚠️ 风险与缓解</h2>
+<table>
+  <thead><tr><th>风险</th><th>影响</th><th>缓解措施</th></tr></thead>
+  <tbody>
+    <tr><td>图片存储从 base64 改为文件，迁移复杂</td><td>中</td><td>提供一次性迁移工具, base64 decode → file</td></tr>
+    <tr><td>Compose 动画性能在低端机不佳</td><td>低</td><td>使用 derivedStateOf, 减少 recomposition</td></tr>
+    <tr><td>Room 数据库 schema 变化需 migration</td><td>中</td><td>Phase 0 定好 schema, 使用 autoMigration</td></tr>
+    <tr><td>Lottie 动画在 Compose 中 API 不同</td><td>低</td><td>使用 lottie-compose 库, 已有 Android 社区验证</td></tr>
+    <tr><td>用户习惯性左滑返回</td><td>中</td><td>实现 predictive back API, 弹窗优先消费</td></tr>
+  </tbody>
+</table>
+
+<!-- ==================== DEPENDENCIES ==================== -->
+<h2>📦 核心依赖清单</h2>
+<table>
+  <thead><tr><th>库</th><th>用途</th><th>版本参考</th></tr></thead>
+  <tbody>
+    <tr><td>org.jetbrains.kotlin:kotlin-stdlib</td><td>Kotlin 基础</td><td>2.0.x</td></tr>
+    <tr><td>androidx.compose:compose-bom</td><td>Compose UI</td><td>2024.12+</td></tr>
+    <tr><td>androidx.navigation:navigation-compose</td><td>导航</td><td>2.8+</td></tr>
+    <tr><td>androidx.room:room-*</td><td>数据库</td><td>2.7+</td></tr>
+    <tr><td>androidx.datastore:datastore-preferences</td><td>轻量 KV</td><td>1.1+</td></tr>
+    <tr><td>com.google.dagger:hilt-android</td><td>DI</td><td>2.52+</td></tr>
+    <tr><td>io.coil-kt:coil-compose</td><td>图片加载</td><td>3.0+</td></tr>
+    <tr><td>com.airbnb.android:lottie-compose</td><td>动画</td><td>6.4+</td></tr>
+    <tr><td>androidx.camera:camera-*</td><td>拍照</td><td>1.4+</td></tr>
+    <tr><td>app.cash.turbine:turbine</td><td>Flow 测试</td><td>1.1+</td></tr>
+  </tbody>
+</table>
+
+<footer>
+  磁贴成长纪 · Kotlin Native 迁移计划 · 自动保存进度至 localStorage<br>
+  每次打勾自动更新进度条
+</footer>
+
+<script>
+const STORAGE_KEY = 'migration_plan_progress_v1';
+
+function save() {
+  const boxes = document.querySelectorAll('input[type="checkbox"]');
+  const state = Array.from(boxes).map(b => b.checked);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  updateProgress();
+}
+
+function load() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (!raw) return;
+  try {
+    const state = JSON.parse(raw);
+    const boxes = document.querySelectorAll('input[type="checkbox"]');
+    boxes.forEach((b, i) => {
+      if (state[i] !== undefined) {
+        b.checked = state[i];
+        const label = b.nextElementSibling;
+        if (label) label.classList.toggle('done', state[i]);
+      }
+    });
+  } catch(e) {}
+}
+
+function toggle(label) {
+  const cb = label.previousElementSibling;
+  cb.checked = !cb.checked;
+  label.classList.toggle('done', cb.checked);
+  save();
+}
+
+function updateProgress() {
+  const boxes = document.querySelectorAll('input[type="checkbox"]');
+  const total = boxes.length;
+  const done = Array.from(boxes).filter(b => b.checked).length;
+  const pct = Math.round((done / total) * 100);
+
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent = pct + '%';
+  document.getElementById('progressLabel').textContent = `完成 ${done} / ${total} 项任务`;
+
+  // Stats by tag
+  const tags = { req: 0, tech: 0, test: 0, design: 0 };
+  const tagsTotal = { req: 0, tech: 0, test: 0, design: 0 };
+  boxes.forEach(b => {
+    const tag = b.getAttribute('data-tag');
+    if (tag && tagsTotal[tag] !== undefined) {
+      tagsTotal[tag]++;
+      if (b.checked) tags[tag]++;
+    }
+  });
+  document.getElementById('statReq').textContent = `${tags.req}/${tagsTotal.req}`;
+  document.getElementById('statTech').textContent = `${tags.tech}/${tagsTotal.tech}`;
+  document.getElementById('statTest').textContent = `${tags.test}/${tagsTotal.test}`;
+  document.getElementById('statDesign').textContent = `${tags.design}/${tagsTotal.design}`;
+
+  // Phase badges
+  const phases = document.querySelectorAll('.phase');
+  phases.forEach((phase, idx) => {
+    const pBoxes = phase.querySelectorAll('input[type="checkbox"]');
+    const pDone = Array.from(pBoxes).filter(b => b.checked).length;
+    const badge = document.getElementById('badge-p' + idx);
+    if (badge) {
+      if (pDone === pBoxes.length && pBoxes.length > 0) {
+        badge.className = 'phase-badge badge-done';
+        badge.textContent = '✅ 完成';
+      } else if (pDone > 0) {
+        badge.className = 'phase-badge badge-active';
+        badge.textContent = `进行中 ${pDone}/${pBoxes.length}`;
+      } else {
+        badge.className = 'phase-badge badge-pending';
+        badge.textContent = '待开始';
+      }
+    }
+  });
+}
+
+function togglePhase(header) {
+  const body = header.nextElementSibling;
+  const arrow = header.querySelector('.toggle-arrow');
+  body.classList.toggle('open');
+  arrow.classList.toggle('open');
+}
+
+// Init
+load();
+updateProgress();
+</script>
+</body>
+</html>
