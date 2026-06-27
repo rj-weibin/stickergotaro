@@ -221,7 +221,7 @@ private fun buildPersonGroups(
             groups.add(
                 PersonGroup(
                     familyMember = member,
-                    tasks = memberTasks,
+                    tasks = memberTasks.distinctBy { it.title },
                     label = "${member.icon} ${member.name} · ${member.mbtiType}",
                     icon = member.icon
                 )
@@ -230,17 +230,17 @@ private fun buildPersonGroups(
         }
     }
 
-    val unassignedTasks = tasks.filter { it.id !in assignedTaskIds }
+    val unassignedTasks = tasks.filter { it.id !in assignedTaskIds }.distinctBy { it.title }
     if (unassignedTasks.isNotEmpty()) {
         val xiaoman = familyMembers.find { it.name == "小满" }
-        groups.add(
-            PersonGroup(
-                familyMember = xiaoman,
-                tasks = unassignedTasks,
-                label = if (xiaoman != null) "${xiaoman.icon} 小满 · ${xiaoman.mbtiType}" else "🧒 小满",
-                icon = xiaoman?.icon ?: "🧒"
-            )
+        val xiaomanGroup = PersonGroup(
+            familyMember = xiaoman,
+            tasks = unassignedTasks,
+            label = if (xiaoman != null) "${xiaoman.icon} 小满 · ${xiaoman.mbtiType}" else "🧒 小满",
+            icon = xiaoman?.icon ?: "🧒"
         )
+        // 小满置顶
+        groups.add(0, xiaomanGroup)
     }
 
     return groups

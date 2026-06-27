@@ -17,6 +17,8 @@ import com.stickergo.app.service.BadgeEngine
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.UUID
 import javax.inject.Inject
 
@@ -288,5 +290,91 @@ class ProfileViewModel @Inject constructor(
 
     fun dismissSyncConflict() {
         _uiState.update { it.copy(showSyncConflictDialog = false) }
+    }
+
+    // === Task import/export ===
+    fun exportTasksJson(): String {
+        val arr = JSONArray()
+        _uiState.value.tasks.forEach { t ->
+            val obj = JSONObject()
+            obj.put("id", t.id); obj.put("type", t.type); obj.put("title", t.title)
+            obj.put("icon", t.icon); obj.put("magnetReward", t.magnetReward)
+            obj.put("dailyLimit", t.dailyLimit); obj.put("targetDays", t.targetDays)
+            obj.put("bonusReward", t.bonusReward); obj.put("isActive", t.isActive)
+            obj.put("badgeTag", t.badgeTag); obj.put("familyMemberId", t.familyMemberId)
+            arr.put(obj)
+        }
+        val json = JSONObject()
+        json.put("version", 1)
+        json.put("tasks", arr)
+        return json.toString(2)
+    }
+
+    fun importTasksJson(jsonStr: String): Int {
+        return try {
+            val json = JSONObject(jsonStr.trim())
+            val arr = json.getJSONArray("tasks")
+            var count = 0
+            viewModelScope.launch {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    taskDao.upsert(TaskEntity(
+                        id = obj.optString("id", "task-${UUID.randomUUID()}"),
+                        type = obj.optString("type", "daily"),
+                        title = obj.getString("title"),
+                        icon = obj.optString("icon", "⭐"),
+                        magnetReward = obj.optInt("magnetReward", 3),
+                        dailyLimit = obj.optInt("dailyLimit", 1),
+                        targetDays = obj.optInt("targetDays", 20),
+                        bonusReward = obj.optInt("bonusReward", 10),
+                        isActive = obj.optBoolean("isActive", true),
+                        badgeTag = obj.optString("badgeTag", ""),
+                        familyMemberId = obj.optString("familyMemberId", "")
+                    ))
+                    count++
+                }
+            }
+            count
+        } catch (e: Exception) { -1 }
+    }
+
+    // === Reward import/export ===
+    fun exportRewardsJson(): String {
+        val arr = JSONArray()
+        _uiState.value.rewards.forEach { r ->
+            val obj = JSONObject()
+            obj.put("id", r.id); obj.put("title", r.title); obj.put("icon", r.icon)
+            obj.put("cost", r.cost); obj.put("description", r.description)
+            obj.put("currencyType", r.currencyType); obj.put("sortOrder", r.sortOrder)
+            arr.put(obj)
+        }
+        val json = JSONObject()
+        json.put("version", 1)
+        json.put("rewards", arr)
+        return json.toString(2)
+    }
+
+    fun importRewardsJson(jsonStr: String): Int {
+        return try {
+            val json = JSONObject(jsonStr.trim())
+            val arr = json.getJSONArray("rewards")
+            var count = 0
+            viewModelScope.launch {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    rewardDao.upsert(RewardEntity(
+                        id = obj.optString("id", "reward-${UUID.randomUUID()}"),
+                        title = obj.getString("title"),
+                        icon = obj.optString("icon", "🎁"),
+                        cost = obj.optInt("cost", 10),
+                        description = obj.optString("description", ""),
+                        currencyType = obj.optString("currencyType", "magnet"),
+                        sortOrder = obj.optInt("sortOrder", i)
+                    ))
+                    count++
+                }
+            }
+            count
+        } catch (e: Exception) { -1 }
     }
 }

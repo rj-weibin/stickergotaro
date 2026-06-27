@@ -26,6 +26,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.stickergo.app.data.model.LogEntity
@@ -36,6 +37,7 @@ import com.stickergo.app.ui.components.AppIcons
 import com.stickergo.app.ui.components.MascotInline
 import com.stickergo.app.ui.components.MascotAnimType
 import com.stickergo.app.ui.theme.*
+import com.stickergo.app.ui.badges.ImportJsonDialog
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
@@ -55,7 +57,9 @@ fun ProfileScreen(viewModel: ProfileViewModel = hiltViewModel(), navController: 
             },
             onDelete = { viewModel.deleteTask(it) },
             onToggleActive = { viewModel.toggleTaskActive(it) },
-            onClose = { viewModel.closeAdmin() }
+            onClose = { viewModel.closeAdmin() },
+            onExport = { viewModel.exportTasksJson() },
+            onImport = { viewModel.importTasksJson(it) }
         )
         AdminMode.REWARDS -> RewardManagerScreen(
             rewards = state.rewards,
@@ -63,7 +67,9 @@ fun ProfileScreen(viewModel: ProfileViewModel = hiltViewModel(), navController: 
                 viewModel.addReward(title, icon, cost, desc, currency)
             },
             onDelete = { viewModel.deleteReward(it) },
-            onClose = { viewModel.closeAdmin() }
+            onClose = { viewModel.closeAdmin() },
+            onExport = { viewModel.exportRewardsJson() },
+            onImport = { viewModel.importRewardsJson(it) }
         )
         AdminMode.STARS -> StarManagerScreen(
             magnets = state.prefs.magnets,
@@ -324,12 +330,17 @@ private fun TaskManagerScreen(
     onAdd: (String, String, Int, String, Int, Int, Int, String, String) -> Unit,
     onDelete: (TaskEntity) -> Unit,
     onToggleActive: (TaskEntity) -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    onExport: () -> String,
+    onImport: (String) -> Int
 ) {
     var showAdd by remember { mutableStateOf(false) }
+    var showImport by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
 
     Column(
-        modifier = Modifier.fillMaxSize().background(PageBackground).padding(20.dp)
+        modifier = Modifier.fillMaxSize().background(PageBackground).statusBarsPadding().padding(20.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onClose) { Icon(Icons.Default.ArrowBack, contentDescription = "返回") }
@@ -339,9 +350,27 @@ private fun TaskManagerScreen(
                 Text("管理任务", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.weight(1f))
+            // Export
+            IconButton(onClick = {
+                val json = onExport()
+                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("任务列表", json))
+                message = "✅ 已复制 ${tasks.size} 个任务"
+            }, modifier = Modifier.size(36.dp)) {
+                Icon(Icons.Default.ContentCopy, contentDescription = "导出", modifier = Modifier.size(18.dp), tint = TextSub)
+            }
+            // Import
+            IconButton(onClick = { showImport = true }, modifier = Modifier.size(36.dp)) {
+                Icon(Icons.Default.Upload, contentDescription = "导入", modifier = Modifier.size(18.dp), tint = TextSub)
+            }
+            Spacer(Modifier.width(4.dp))
             FilledIconButton(onClick = { showAdd = true }, colors = IconButtonDefaults.filledIconButtonColors(containerColor = BrandPrimary)) {
                 Icon(Icons.Default.Add, contentDescription = "添加", tint = Color.White)
             }
+        }
+        message?.let { msg ->
+            Spacer(Modifier.height(4.dp))
+            Text(msg, style = MaterialTheme.typography.bodySmall, color = if (msg.contains("✅")) BrandPrimary else Error)
         }
         Spacer(Modifier.height(12.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -380,6 +409,18 @@ private fun TaskManagerScreen(
             onConfirm = { title, icon, reward, type, limit, target, bonus, badgeTag, familyMemberId ->
                 onAdd(title, icon, reward, type, limit, target, bonus, badgeTag, familyMemberId)
                 showAdd = false
+            }
+        )
+    }
+
+    if (showImport) {
+        ImportJsonDialog(
+            title = "导入任务",
+            onDismiss = { showImport = false },
+            onConfirm = { jsonStr ->
+                val count = onImport(jsonStr)
+                message = if (count >= 0) "✅ 导入成功！$count 个任务" else "❌ 导入失败"
+                showImport = false
             }
         )
     }
@@ -497,11 +538,16 @@ private fun RewardManagerScreen(
     rewards: List<RewardEntity>,
     onAdd: (String, String, Int, String, String) -> Unit,
     onDelete: (RewardEntity) -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    onExport: () -> String,
+    onImport: (String) -> Int
 ) {
     var showAdd by remember { mutableStateOf(false) }
+    var showImport by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
 
-    Column(modifier = Modifier.fillMaxSize().background(PageBackground).padding(20.dp)) {
+    Column(modifier = Modifier.fillMaxSize().background(PageBackground).statusBarsPadding().padding(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onClose) { Icon(Icons.Default.ArrowBack, contentDescription = "返回") }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -510,9 +556,27 @@ private fun RewardManagerScreen(
                 Text("管理奖励", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.weight(1f))
+            // Export
+            IconButton(onClick = {
+                val json = onExport()
+                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("奖励列表", json))
+                message = "✅ 已复制 ${rewards.size} 个奖励"
+            }, modifier = Modifier.size(36.dp)) {
+                Icon(Icons.Default.ContentCopy, contentDescription = "导出", modifier = Modifier.size(18.dp), tint = TextSub)
+            }
+            // Import
+            IconButton(onClick = { showImport = true }, modifier = Modifier.size(36.dp)) {
+                Icon(Icons.Default.Upload, contentDescription = "导入", modifier = Modifier.size(18.dp), tint = TextSub)
+            }
+            Spacer(Modifier.width(4.dp))
             FilledIconButton(onClick = { showAdd = true }, colors = IconButtonDefaults.filledIconButtonColors(containerColor = BrandPrimary)) {
                 Icon(Icons.Default.Add, contentDescription = "添加", tint = Color.White)
             }
+        }
+        message?.let { msg ->
+            Spacer(Modifier.height(4.dp))
+            Text(msg, style = MaterialTheme.typography.bodySmall, color = if (msg.contains("✅")) BrandPrimary else Error)
         }
         Spacer(Modifier.height(12.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -540,6 +604,18 @@ private fun RewardManagerScreen(
             onAdd(title, icon, cost, desc, currency)
             showAdd = false
         })
+    }
+
+    if (showImport) {
+        ImportJsonDialog(
+            title = "导入奖励",
+            onDismiss = { showImport = false },
+            onConfirm = { jsonStr ->
+                val count = onImport(jsonStr)
+                message = if (count >= 0) "✅ 导入成功！$count 个奖励" else "❌ 导入失败"
+                showImport = false
+            }
+        )
     }
 }
 
