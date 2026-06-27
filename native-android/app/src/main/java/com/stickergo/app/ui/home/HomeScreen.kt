@@ -47,130 +47,60 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
             .fillMaxSize()
             .background(PageBackground)
     ) {
-        Column(
+        val allTasks = state.tasks + state.monthlyTasks
+        val grouped = remember(allTasks, state.familyMembers) {
+            buildPersonGroups(allTasks, state.familyMembers)
+        }
+
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
             // Balance bar
-            BalanceBar(
-                magnets = state.prefs.magnets,
-                starTokens = state.prefs.starTokens,
-                streak = state.prefs.streak
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Mood converter entry
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { viewModel.toggleMoodDialog(true) },
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp).fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("🌈", fontSize = 24.sp)
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("心情转换器", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text("把坏心情变成好心情，赢取磁贴", style = MaterialTheme.typography.bodySmall, color = TextSub)
-                    }
-                    Text("去转换 >", style = MaterialTheme.typography.labelMedium, color = BrandPrimary, fontWeight = FontWeight.Bold)
-                }
+            item {
+                BalanceBar(
+                    magnets = state.prefs.magnets,
+                    starTokens = state.prefs.starTokens,
+                    streak = state.prefs.streak
+                )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            item { Spacer(modifier = Modifier.height(14.dp)) }
 
-            // === Tab Bar:  pill style with centered text ===
-            Surface(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                shape = RoundedCornerShape(18.dp),
-                color = Color.White.copy(alpha = 0.6f),
-                shadowElevation = 0.dp
-            ) {
+            // Mood converter + Gacha entry side by side
+            item {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    listOf(
-                        Pair("👨‍👩‍👧", "人物任务"),
-                        Pair("🎰", "扭蛋")
-                    ).forEachIndexed { index, (emoji, label) ->
-                        val selected = state.selectedTab == index
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(if (selected) BrandPrimary else Color.Transparent)
-                                .clickable { viewModel.setTab(index) }
-                                .padding(vertical = 12.dp),
-                            contentAlignment = Alignment.Center
+                    // Mood converter — compact card
+                    Card(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { viewModel.toggleMoodDialog(true) },
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                Text(emoji, fontSize = 16.sp)
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    label,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (selected) Color.White else TextSub
-                                )
+                            Text("🌈", fontSize = 22.sp)
+                            Spacer(Modifier.width(8.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("心情转换", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = OnBackground)
                             }
                         }
                     }
-                }
-            }
 
-            if (state.selectedTab == 0) {
-                // 人物任务 Tab — 分组展示
-                val grouped = remember(state.tasks, state.familyMembers) {
-                    buildPersonGroups(state.tasks, state.familyMembers)
-                }
-                if (grouped.isEmpty()) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text("🥳", fontSize = 48.sp)
-                        Spacer(Modifier.height(12.dp))
-                        Text("还没有任务", fontWeight = FontWeight.Bold, color = TextSub)
-                        Text("去家长页添加任务吧", style = MaterialTheme.typography.bodySmall, color = TextSub)
-                    }
-                } else {
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        items(grouped) { group ->
-                            PersonTaskGroup(
-                                group = group,
-                                badgeDefinitions = state.badgeDefinitions,
-                                onComplete = { viewModel.completeTask(it) },
-                                onUndo = { viewModel.undoTask(it) }
-                            )
-                        }
-                    }
-                }
-            } else {
-                // 扭蛋 Tab — vertically centered card
-                val incompleteCount = state.tasks.count { it.completedCount < it.dailyLimit }
-                if (state.monthlyTasks.isEmpty()) {
-                    // No monthly tasks: center the gacha card
-                    Box(
-                        modifier = Modifier.fillMaxWidth().weight(1f),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        GachaTriggerCard(incompleteCount = incompleteCount) {
+                    // Gacha entry — compact card with wiggle animation
+                    Box(modifier = Modifier.weight(1f)) {
+                        GachaMiniCard(
+                        incompleteCount = state.tasks.count { it.completedCount < it.dailyLimit },
+                        onClick = {
                             val randomTask = viewModel.getRandomTask()
                             if (randomTask != null) {
                                 viewModel.startGacha()
@@ -180,45 +110,52 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                                 }
                             }
                         }
-                    }
-                } else {
-                    // With monthly tasks: scrollable, card at top
-                    LazyColumn(modifier = Modifier.weight(1f)) {
-                        item {
-                            GachaTriggerCard(incompleteCount = incompleteCount) {
-                                val randomTask = viewModel.getRandomTask()
-                                if (randomTask != null) {
-                                    viewModel.startGacha()
-                                    scope.launch {
-                                        delay(1800)
-                                        viewModel.finishGacha(randomTask)
-                                    }
-                                }
-                            }
-                        }
-                        item {
-                            Spacer(Modifier.height(24.dp))
-                            Text(
-                                "🏆 恒心榜单",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = OnBackground,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Spacer(Modifier.height(8.dp))
-                        }
-                        items(state.monthlyTasks, key = { it.id }) { task ->
-                            MonthlyTaskCard(
-                                task = task,
-                                familyMembers = state.familyMembers,
-                                badgeDefinitions = state.badgeDefinitions,
-                                onClick = { viewModel.completeTask(task) }
-                            )
-                            Spacer(Modifier.height(8.dp))
-                        }
+                    )
                     }
                 }
             }
+
+            item { Spacer(modifier = Modifier.height(16.dp)) }
+
+            // 人物任务 heading
+            item {
+                Text(
+                    "👨‍👩‍👧 人物任务",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = OnBackground
+                )
+                Spacer(Modifier.height(12.dp))
+            }
+
+            // Person task groups
+            if (grouped.isEmpty()) {
+                item {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(top = 60.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text("🥳", fontSize = 48.sp)
+                        Spacer(Modifier.height(12.dp))
+                        Text("还没有任务", fontWeight = FontWeight.Bold, color = TextSub)
+                        Text("去家长页添加任务吧", style = MaterialTheme.typography.bodySmall, color = TextSub)
+                    }
+                }
+            } else {
+                items(grouped) { group ->
+                    PersonTaskGroup(
+                        group = group,
+                        badgeDefinitions = state.badgeDefinitions,
+                        onComplete = { viewModel.completeTask(it) },
+                        onUndo = { viewModel.undoTask(it) }
+                    )
+                    Spacer(Modifier.height(14.dp))
+                }
+            }
+
+            // Bottom safe area
+            item { Spacer(Modifier.height(80.dp)) }
         }
 
         // Home Run overlay
@@ -314,7 +251,48 @@ private fun buildPersonGroups(
     return groups
 }
 
-// === Gacha trigger card ===
+// === Compact gacha entry card (for side-by-side with mood) ===
+@Composable
+private fun GachaMiniCard(incompleteCount: Int, onClick: () -> Unit) {
+    val infiniteTransition = rememberInfiniteTransition(label = "wiggle")
+    val wiggle by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 10f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(800, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "wiggle"
+    )
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceGlass)
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "🎰",
+                fontSize = 22.sp,
+                modifier = Modifier.offset(
+                    x = (3 * kotlin.math.sin(wiggle * 0.1.toFloat())).dp,
+                    y = (2 * kotlin.math.cos(wiggle * 0.15.toFloat())).dp
+                )
+            )
+            Spacer(Modifier.width(8.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text("扭蛋抽抽", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = OnBackground)
+                Text("${incompleteCount}个待办", style = MaterialTheme.typography.labelSmall, color = TextSub)
+            }
+        }
+    }
+}
+
+// === Gacha trigger card (full size, for old layout — kept for reference) ===
 @Composable
 private fun GachaTriggerCard(incompleteCount: Int, onStart: () -> Unit) {
     Card(
