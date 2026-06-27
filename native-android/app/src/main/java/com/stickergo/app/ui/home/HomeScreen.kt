@@ -34,10 +34,13 @@ import com.stickergo.app.ui.components.AppIcons
 import com.stickergo.app.ui.components.MascotOverlay
 import com.stickergo.app.ui.components.MascotAnimType
 import com.stickergo.app.ui.theme.*
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
+    val scope = rememberCoroutineScope()
 
     Box(
         modifier = Modifier
@@ -57,7 +60,7 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                 streak = state.prefs.streak
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             // Mood converter entry
             Card(
@@ -84,82 +87,124 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            var selectedTab by remember { mutableStateOf(0) }
-
-            // Tabs
+            // === New Tabs: 人物任务 | 扭蛋 ===
             Row(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = { selectedTab = 0 }
-                    )
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = { viewModel.setTab(0) }
+                        )
                 ) {
-                    AppIcon(AppIcons.Lightning, "挑战", size = 22.dp, tint = if (selectedTab == 0) BrandPrimary else TextSub)
+                    Text("👨‍👩‍👧", fontSize = 18.sp)
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        "今日挑战",
+                        "人物任务",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = if (selectedTab == 0) OnBackground else TextSub
+                        color = if (state.selectedTab == 0) OnBackground else TextSub
                     )
                 }
-
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = { selectedTab = 1 }
-                    )
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = { viewModel.setTab(1) }
+                        )
                 ) {
-                    AppIcon(AppIcons.Trophy, "恒心", size = 22.dp, tint = if (selectedTab == 1) BrandPrimary else TextSub)
+                    Text("🎰", fontSize = 18.sp)
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        "恒心榜单",
+                        "扭蛋",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = if (selectedTab == 1) OnBackground else TextSub
+                        color = if (state.selectedTab == 1) OnBackground else TextSub
                     )
                 }
             }
 
-            if (selectedTab == 0) {
-                // Task grid
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    items(state.tasks, key = { it.id }) { task ->
-                        TaskCard(
-                            task = task,
-                            familyMembers = state.familyMembers,
-                            badgeDefinitions = state.badgeDefinitions,
-                            onClick = { viewModel.completeTask(task) },
-                            onUndo = { viewModel.undoTask(task) }
-                        )
+            if (state.selectedTab == 0) {
+                // 人物任务 Tab — 分组展示
+                val grouped = remember(state.tasks, state.familyMembers) {
+                    buildPersonGroups(state.tasks, state.familyMembers)
+                }
+                if (grouped.isEmpty()) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text("🥳", fontSize = 48.sp)
+                        Spacer(Modifier.height(12.dp))
+                        Text("还没有任务", fontWeight = FontWeight.Bold, color = TextSub)
+                        Text("去家长页添加任务吧", style = MaterialTheme.typography.bodySmall, color = TextSub)
+                    }
+                } else {
+                    LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        items(grouped) { group ->
+                            PersonTaskGroup(
+                                group = group,
+                                badgeDefinitions = state.badgeDefinitions,
+                                onComplete = { viewModel.completeTask(it) },
+                                onUndo = { viewModel.undoTask(it) }
+                            )
+                        }
                     }
                 }
             } else {
-                // Monthly tasks list
+                // 扭蛋 Tab
+                val incompleteCount = state.tasks.count { it.completedCount < it.dailyLimit }
                 LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    items(state.monthlyTasks, key = { it.id }) { task ->
-                        MonthlyTaskCard(
-                            task = task,
-                            familyMembers = state.familyMembers,
-                            badgeDefinitions = state.badgeDefinitions,
-                            onClick = { viewModel.completeTask(task) }
-                        )
+                    item {
+                        GachaTriggerCard(incompleteCount = incompleteCount) {
+                            val randomTask = viewModel.getRandomTask()
+                            if (randomTask != null) {
+                                viewModel.startGacha()
+                                scope.launch {
+                                    delay(1800)
+                                    viewModel.finishGacha(randomTask)
+                                }
+                            }
+                        }
+                    }
+
+                    // Monthly tasks section
+                    if (state.monthlyTasks.isNotEmpty()) {
+                        item {
+                            Spacer(Modifier.height(24.dp))
+                            Text(
+                                "🏆 恒心榜单",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = OnBackground,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Spacer(Modifier.height(8.dp))
+                        }
+                        items(state.monthlyTasks, key = { it.id }) { task ->
+                            MonthlyTaskCard(
+                                task = task,
+                                familyMembers = state.familyMembers,
+                                badgeDefinitions = state.badgeDefinitions,
+                                onClick = { viewModel.completeTask(task) }
+                            )
+                            Spacer(Modifier.height(8.dp))
+                        }
                     }
                 }
             }
@@ -182,6 +227,32 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
             )
         }
 
+        // Gacha overlay
+        if (state.showGacha) {
+            GachaOverlay(
+                resultTask = state.gachaResultTask,
+                spinning = state.gachaSpinning,
+                onSpin = {
+                    viewModel.startGacha()
+                    scope.launch {
+                        delay(1800)
+                        val randomTask = viewModel.getRandomTask()
+                        viewModel.finishGacha(randomTask)
+                    }
+                },
+                onClaim = { viewModel.claimGachaTask(it) },
+                onRetry = {
+                    viewModel.startGacha()
+                    scope.launch {
+                        delay(1800)
+                        val randomTask = viewModel.getRandomTask()
+                        viewModel.finishGacha(randomTask)
+                    }
+                },
+                onDismiss = { viewModel.dismissGacha() }
+            )
+        }
+
         if (state.showMoodDialog) {
             MoodDialog(
                 onDismiss = { viewModel.toggleMoodDialog(false) },
@@ -189,6 +260,84 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                     viewModel.convertMood(mood)
                 }
             )
+        }
+    }
+}
+
+// === Helper: build person groups ===
+private fun buildPersonGroups(
+    tasks: List<TaskEntity>,
+    familyMembers: List<com.stickergo.app.data.model.FamilyMemberEntity>
+): List<PersonGroup> {
+    val groups = mutableListOf<PersonGroup>()
+    val assignedTaskIds = mutableSetOf<String>()
+
+    familyMembers.forEach { member ->
+        val memberTasks = tasks.filter { it.familyMemberId == member.id }
+        if (memberTasks.isNotEmpty()) {
+            groups.add(
+                PersonGroup(
+                    familyMember = member,
+                    tasks = memberTasks,
+                    label = "${member.icon} ${member.name} · ${member.mbtiType}",
+                    icon = member.icon
+                )
+            )
+            assignedTaskIds.addAll(memberTasks.map { it.id })
+        }
+    }
+
+    val unassignedTasks = tasks.filter { it.id !in assignedTaskIds }
+    if (unassignedTasks.isNotEmpty()) {
+        val xiaoman = familyMembers.find { it.name == "小满" }
+        groups.add(
+            PersonGroup(
+                familyMember = xiaoman,
+                tasks = unassignedTasks,
+                label = if (xiaoman != null) "${xiaoman.icon} 小满 · ${xiaoman.mbtiType}" else "🧒 小满",
+                icon = xiaoman?.icon ?: "🧒"
+            )
+        )
+    }
+
+    return groups
+}
+
+// === Gacha trigger card ===
+@Composable
+private fun GachaTriggerCard(incompleteCount: Int, onStart: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onStart),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceGlass)
+    ) {
+        Column(
+            modifier = Modifier.padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("🎰", fontSize = 56.sp)
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "随机扭蛋挑战",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = OnBackground
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "还有 ${incompleteCount} 个任务未完成\n交给命运决定今天做什么吧！",
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSub,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = onStart,
+                colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
+                shape = RoundedCornerShape(14.dp)
+            ) { Text("🔮 抽取任务") }
         }
     }
 }

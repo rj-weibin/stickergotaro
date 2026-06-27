@@ -32,7 +32,12 @@ data class HomeUiState(
     val isHomeRun: Boolean = false,
     val showHomeRunAnimation: Boolean = false,
     val showMoodDialog: Boolean = false,
-    val showTapBurst: Boolean = false
+    val showTapBurst: Boolean = false,
+    // 首页重构：人物归集 + 扭蛋
+    val selectedTab: Int = 0,                 // 0=人物任务, 1=扭蛋
+    val showGacha: Boolean = false,
+    val gachaResultTask: TaskEntity? = null,
+    val gachaSpinning: Boolean = false
 )
 
 @HiltViewModel
@@ -138,6 +143,39 @@ class HomeViewModel @Inject constructor(
 
     fun dismissTapBurst() {
         _uiState.update { it.copy(showTapBurst = false) }
+    }
+
+    fun setTab(index: Int) {
+        _uiState.update { it.copy(selectedTab = index) }
+    }
+
+    fun startGacha() {
+        _uiState.update { it.copy(showGacha = true, gachaSpinning = true, gachaResultTask = null) }
+    }
+
+    fun finishGacha(task: TaskEntity?) {
+        _uiState.update { it.copy(gachaSpinning = false, gachaResultTask = task) }
+    }
+
+    fun dismissGacha() {
+        _uiState.update { it.copy(showGacha = false, gachaResultTask = null, gachaSpinning = false) }
+    }
+
+    fun claimGachaTask(task: TaskEntity) {
+        viewModelScope.launch {
+            taskDao.upsert(task.copy(isActive = true))
+            dismissGacha()
+        }
+    }
+
+    fun getRandomTask(): TaskEntity? {
+        val allTasks = _uiState.value.tasks + _uiState.value.monthlyTasks
+        val incompleteTasks = allTasks.filter {
+            if (it.type == "daily") it.completedCount < it.dailyLimit
+            else it.monthlyProgress < it.targetDays
+        }
+        if (incompleteTasks.isEmpty()) return null
+        return incompleteTasks.random()
     }
 
     fun toggleMoodDialog(show: Boolean) {

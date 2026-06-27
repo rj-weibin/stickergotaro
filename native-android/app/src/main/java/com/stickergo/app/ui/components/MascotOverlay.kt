@@ -37,6 +37,7 @@ fun MascotOverlay(
             MascotAnimType.TAP_BURST -> com.stickergo.app.R.raw.tap_burst
             MascotAnimType.SMOOTHYMON_TYPING -> com.stickergo.app.R.raw.smoothymon_typing
             MascotAnimType.CUTE_BABY_GIRL -> com.stickergo.app.R.raw.cute_baby_girl
+            MascotAnimType.GACHA_MACHINE -> com.stickergo.app.R.raw.tap_burst
             MascotAnimType.GAMING_CONSOLE -> com.stickergo.app.R.raw.gaming_console
         }
     )
@@ -78,6 +79,7 @@ fun MascotOverlay(
                         MascotAnimType.TAP_BURST -> 220.dp
                         MascotAnimType.SMOOTHYMON_TYPING -> 160.dp
                         MascotAnimType.CUTE_BABY_GIRL -> 100.dp
+                        MascotAnimType.GACHA_MACHINE -> 280.dp
                         MascotAnimType.GAMING_CONSOLE -> 240.dp
                     }
                 )
@@ -111,6 +113,7 @@ fun MascotInline(
             MascotAnimType.TAP_BURST -> com.stickergo.app.R.raw.tap_burst
             MascotAnimType.SMOOTHYMON_TYPING -> com.stickergo.app.R.raw.smoothymon_typing
             MascotAnimType.CUTE_BABY_GIRL -> com.stickergo.app.R.raw.cute_baby_girl
+            MascotAnimType.GACHA_MACHINE -> com.stickergo.app.R.raw.tap_burst
             MascotAnimType.GAMING_CONSOLE -> com.stickergo.app.R.raw.gaming_console
         }
     )
@@ -140,5 +143,6 @@ enum class MascotAnimType {
     TAP_BURST,
     SMOOTHYMON_TYPING,
     CUTE_BABY_GIRL,
-    GAMING_CONSOLE
+    GAMING_CONSOLE,
+    GACHA_MACHINE
 }
