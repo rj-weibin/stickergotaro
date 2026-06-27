@@ -99,15 +99,12 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                     // Gacha entry — compact card with wiggle animation
                     Box(modifier = Modifier.weight(1f)) {
                         GachaMiniCard(
-                        incompleteCount = state.tasks.count { it.completedCount < it.dailyLimit },
+                        incompleteCount = 30, // pool has 30 tasks
                         onClick = {
-                            val randomTask = viewModel.getRandomTask()
-                            if (randomTask != null) {
-                                viewModel.startGacha()
-                                scope.launch {
-                                    delay(1800)
-                                    viewModel.finishGacha(randomTask)
-                                }
+                            viewModel.startGacha()
+                            scope.launch {
+                                delay(1800)
+                                viewModel.finishGacha()
                             }
                         }
                     )
@@ -184,17 +181,15 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                     viewModel.startGacha()
                     scope.launch {
                         delay(1800)
-                        val randomTask = viewModel.getRandomTask()
-                        viewModel.finishGacha(randomTask)
+                        viewModel.finishGacha()
                     }
                 },
-                onClaim = { viewModel.claimGachaTask(it) },
+                onClaim = { viewModel.claimGachaTask() },
                 onRetry = {
                     viewModel.startGacha()
                     scope.launch {
                         delay(1800)
-                        val randomTask = viewModel.getRandomTask()
-                        viewModel.finishGacha(randomTask)
+                        viewModel.finishGacha()
                     }
                 },
                 onDismiss = { viewModel.dismissGacha() }

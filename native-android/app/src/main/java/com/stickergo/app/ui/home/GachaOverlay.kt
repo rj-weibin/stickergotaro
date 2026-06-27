@@ -27,7 +27,7 @@ fun GachaOverlay(
     resultTask: TaskEntity?,
     spinning: Boolean,
     onSpin: () -> Unit,
-    onClaim: (TaskEntity) -> Unit,
+    onClaim: () -> Unit,
     onRetry: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -66,16 +66,25 @@ fun GachaOverlay(
                 Text(
                     "🎰 随机挑战",
                     style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(6.dp))
-                Text("把命运交给扭蛋机！", style = MaterialTheme.typography.bodyMedium, color = TextSub)
+                Text(
+                    "把命运交给扭蛋机！",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSub,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 Spacer(Modifier.height(24.dp))
 
                 // Gacha animation area
                 Box(
                     modifier = Modifier
+                        .fillMaxWidth()
                         .size(200.dp)
                         .clip(RoundedCornerShape(20.dp))
                         .background(if (spinning) BgPurple.copy(alpha = 0.08f) else Color(0xFFF8FAFC)),
@@ -121,7 +130,8 @@ fun GachaOverlay(
                                 resultTask.title,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                textAlign = TextAlign.Center
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth()
                             )
                             Spacer(Modifier.height(8.dp))
                             Text(resultTask.icon, fontSize = 40.sp)
@@ -138,7 +148,8 @@ fun GachaOverlay(
                             "👆 点击下方按钮抽取",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSub,
-                            textAlign = TextAlign.Center
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
@@ -152,7 +163,7 @@ fun GachaOverlay(
                             Text("再抽一次")
                         }
                         Button(
-                            onClick = { onClaim(resultTask) },
+                            onClick = onClaim,
                             colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
                             shape = RoundedCornerShape(14.dp)
                         ) { Text("加入任务") }
@@ -179,7 +190,13 @@ fun GachaOverlay(
                         strokeWidth = 3.dp
                     )
                     Spacer(Modifier.height(8.dp))
-                    Text("正在抽取中...", style = MaterialTheme.typography.bodySmall, color = TextSub)
+                    Text(
+                        "正在抽取中...",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSub,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
 
                 if (!spinning && resultTask == null) {

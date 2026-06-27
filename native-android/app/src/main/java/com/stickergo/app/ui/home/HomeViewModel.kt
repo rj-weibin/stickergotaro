@@ -34,10 +34,11 @@ data class HomeUiState(
     val showMoodDialog: Boolean = false,
     val showTapBurst: Boolean = false,
     // 首页重构：人物归集 + 扭蛋
-    val selectedTab: Int = 0,                 // 0=人物任务, 1=扭蛋
+    val selectedTab: Int = 0,
     val showGacha: Boolean = false,
+    val gachaSpinning: Boolean = false,
     val gachaResultTask: TaskEntity? = null,
-    val gachaSpinning: Boolean = false
+    val gachaDrawnTask: GachaTask? = null
 )
 
 @HiltViewModel
@@ -150,32 +151,29 @@ class HomeViewModel @Inject constructor(
     }
 
     fun startGacha() {
-        _uiState.update { it.copy(showGacha = true, gachaSpinning = true, gachaResultTask = null) }
+        val drawn = GachaTaskPool.draw()
+        _uiState.update { it.copy(showGacha = true, gachaSpinning = true, gachaResultTask = null, gachaDrawnTask = drawn) }
     }
 
-    fun finishGacha(task: TaskEntity?) {
-        _uiState.update { it.copy(gachaSpinning = false, gachaResultTask = task) }
+    fun finishGacha() {
+        val drawn = _uiState.value.gachaDrawnTask ?: return
+        val displayTask = GachaTaskPool.toTaskEntity(drawn)
+        _uiState.update { it.copy(gachaSpinning = false, gachaResultTask = displayTask) }
     }
 
     fun dismissGacha() {
-        _uiState.update { it.copy(showGacha = false, gachaResultTask = null, gachaSpinning = false) }
+        _uiState.update { it.copy(showGacha = false, gachaResultTask = null, gachaDrawnTask = null, gachaSpinning = false) }
     }
 
-    fun claimGachaTask(task: TaskEntity) {
+    fun claimGachaTask() {
+        val drawn = _uiState.value.gachaDrawnTask ?: return
         viewModelScope.launch {
-            taskDao.upsert(task.copy(isActive = true))
+            val newTask = GachaTaskPool.toTaskEntity(drawn)
+            taskDao.upsert(newTask.copy(isActive = true))
             dismissGacha()
+            hapticService.success()
+            soundService.playEarn()
         }
-    }
-
-    fun getRandomTask(): TaskEntity? {
-        val allTasks = _uiState.value.tasks + _uiState.value.monthlyTasks
-        val incompleteTasks = allTasks.filter {
-            if (it.type == "daily") it.completedCount < it.dailyLimit
-            else it.monthlyProgress < it.targetDays
-        }
-        if (incompleteTasks.isEmpty()) return null
-        return incompleteTasks.random()
     }
 
     fun toggleMoodDialog(show: Boolean) {
