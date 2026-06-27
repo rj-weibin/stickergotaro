@@ -215,7 +215,10 @@ private fun buildPersonGroups(
     val groups = mutableListOf<PersonGroup>()
     val assignedTaskIds = mutableSetOf<String>()
 
-    familyMembers.forEach { member ->
+    val xiaoman = familyMembers.find { it.name == "小满" }
+
+    // Build groups for non-小满 family members
+    familyMembers.filter { it.name != "小满" }.forEach { member ->
         val memberTasks = tasks.filter { it.familyMemberId == member.id }
         if (memberTasks.isNotEmpty()) {
             groups.add(
@@ -230,17 +233,22 @@ private fun buildPersonGroups(
         }
     }
 
-    val unassignedTasks = tasks.filter { it.id !in assignedTaskIds }.distinctBy { it.title }
-    if (unassignedTasks.isNotEmpty()) {
-        val xiaoman = familyMembers.find { it.name == "小满" }
-        val xiaomanGroup = PersonGroup(
+    // 小满's tasks = explicitly assigned + unassigned
+    val xiaomanTasks = tasks.filter {
+        (xiaoman != null && it.familyMemberId == xiaoman.id) || it.id !in assignedTaskIds && it.familyMemberId.isBlank()
+    }.distinctBy { it.title }
+
+    // Collect unassigned tasks that are NOT 小满's
+    val unassignedTasks = tasks.filter { it.id !in assignedTaskIds && it.familyMemberId != xiaoman?.id }
+    val mergedXiaomanTasks = (xiaomanTasks + unassignedTasks).distinctBy { it.title }
+
+    if (mergedXiaomanTasks.isNotEmpty()) {
+        groups.add(0, PersonGroup(
             familyMember = xiaoman,
-            tasks = unassignedTasks,
+            tasks = mergedXiaomanTasks,
             label = if (xiaoman != null) "${xiaoman.icon} 小满 · ${xiaoman.mbtiType}" else "🧒 小满",
             icon = xiaoman?.icon ?: "🧒"
-        )
-        // 小满置顶
-        groups.add(0, xiaomanGroup)
+        ))
     }
 
     return groups
