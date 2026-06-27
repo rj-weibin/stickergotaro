@@ -87,49 +87,46 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // === New Tabs: 人物任务 | 扭蛋 ===
-            Row(
+            // === Tab Bar:  pill style with centered text ===
+            Surface(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                shape = RoundedCornerShape(18.dp),
+                color = Color.White.copy(alpha = 0.6f),
+                shadowElevation = 0.dp
             ) {
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = { viewModel.setTab(0) }
-                        )
+                    modifier = Modifier.fillMaxWidth().padding(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("👨‍👩‍👧", fontSize = 18.sp)
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        "人物任务",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = if (state.selectedTab == 0) OnBackground else TextSub
-                    )
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = { viewModel.setTab(1) }
-                        )
-                ) {
-                    Text("🎰", fontSize = 18.sp)
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        "扭蛋",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = if (state.selectedTab == 1) OnBackground else TextSub
-                    )
+                    listOf(
+                        Pair("👨‍👩‍👧", "人物任务"),
+                        Pair("🎰", "扭蛋")
+                    ).forEachIndexed { index, (emoji, label) ->
+                        val selected = state.selectedTab == index
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (selected) BrandPrimary else Color.Transparent)
+                                .clickable { viewModel.setTab(index) }
+                                .padding(vertical = 12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Text(emoji, fontSize = 16.sp)
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    label,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (selected) Color.White else TextSub
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -354,7 +351,7 @@ private fun BalanceBar(magnets: Int, starTokens: Int, streak: Int) {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Magnets with background
@@ -368,6 +365,7 @@ private fun BalanceBar(magnets: Int, starTokens: Int, streak: Int) {
                 Spacer(Modifier.width(4.dp))
                 Text("$magnets", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = OnBackground)
             }
+            Spacer(Modifier.width(10.dp))
             // Stars
             Row(
                 verticalAlignment = Alignment.CenterVertically,
