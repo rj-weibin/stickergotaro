@@ -162,12 +162,14 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                     }
                 }
             } else {
-                // 扭蛋 Tab
+                // 扭蛋 Tab — vertically centered card
                 val incompleteCount = state.tasks.count { it.completedCount < it.dailyLimit }
-                LazyColumn(
-                    modifier = Modifier.weight(1f)
-                ) {
-                    item {
+                if (state.monthlyTasks.isEmpty()) {
+                    // No monthly tasks: center the gacha card
+                    Box(
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
                         GachaTriggerCard(incompleteCount = incompleteCount) {
                             val randomTask = viewModel.getRandomTask()
                             if (randomTask != null) {
@@ -179,9 +181,21 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                             }
                         }
                     }
-
-                    // Monthly tasks section
-                    if (state.monthlyTasks.isNotEmpty()) {
+                } else {
+                    // With monthly tasks: scrollable, card at top
+                    LazyColumn(modifier = Modifier.weight(1f)) {
+                        item {
+                            GachaTriggerCard(incompleteCount = incompleteCount) {
+                                val randomTask = viewModel.getRandomTask()
+                                if (randomTask != null) {
+                                    viewModel.startGacha()
+                                    scope.launch {
+                                        delay(1800)
+                                        viewModel.finishGacha(randomTask)
+                                    }
+                                }
+                            }
+                        }
                         item {
                             Spacer(Modifier.height(24.dp))
                             Text(
