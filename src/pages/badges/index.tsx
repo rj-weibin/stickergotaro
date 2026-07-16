@@ -62,7 +62,7 @@ export default function Badges() {
   const locked   = BADGE_DEFINITIONS.filter(b => !unlockedSet.has(b.id))
 
   return (
-    <View className="min-h-screen bg-gradient-to-b from-indigo-50 to-purple-50 font-sans pb-32">
+    <View className="min-h-screen bg-gradient-to-b from-emerald-50 to-teal-50 font-sans pb-32">
       {/* Header */}
       <View className="px-5 pt-6 pb-4">
         <Text className="text-2xl font-black text-slate-800 block">🏅 勋章殿堂</Text>
@@ -73,7 +73,7 @@ export default function Badges() {
         {/* Progress bar */}
         <View className="w-full bg-slate-200 h-2 rounded-full mt-3 overflow-hidden">
           <View
-            className="h-full bg-gradient-to-r from-indigo-400 to-purple-500 rounded-full transition-all duration-700"
+            className="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full transition-all duration-700"
             style={{ width: `${(unlocked.length / BADGE_DEFINITIONS.length) * 100}%` }}
           />
         </View>
@@ -84,8 +84,8 @@ export default function Badges() {
         <View className="px-5 mb-6">
           <Text className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3 block">✨ 已获得</Text>
           <View className="grid grid-cols-3 gap-3">
-            {unlocked.map(badge => (
-              <BadgeCard key={badge.id} def={badge} unlocked store={store} onSelect={setSelectedBadge} />
+            {unlocked.map((badge, i) => (
+              <BadgeCard key={badge.id} def={badge} unlocked store={store} onSelect={setSelectedBadge} index={i} />
             ))}
           </View>
         </View>
@@ -96,8 +96,8 @@ export default function Badges() {
         <View className="px-5">
           <Text className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3 block">🔒 努力中…</Text>
           <View className="grid grid-cols-3 gap-3">
-            {locked.map(badge => (
-              <BadgeCard key={badge.id} def={badge} unlocked={false} store={store} onSelect={setSelectedBadge} />
+            {locked.map((badge, i) => (
+              <BadgeCard key={badge.id} def={badge} unlocked={false} store={store} onSelect={setSelectedBadge} index={i} />
             ))}
           </View>
         </View>
@@ -116,7 +116,7 @@ export default function Badges() {
   )
 }
 
-function BadgeCard({ def, unlocked, store, onSelect }: { def: BadgeDef; unlocked: boolean; store: ReturnType<typeof useStore.getState>; onSelect: (def: BadgeDef) => void }) {
+function BadgeCard({ def, unlocked, store, onSelect, index = 0 }: { def: BadgeDef; unlocked: boolean; store: ReturnType<typeof useStore.getState>; onSelect: (def: BadgeDef) => void; index?: number }) {
   const progress = useBadgeProgress(def, store)
   const pct = Math.round(progress * 100)
 
@@ -129,8 +129,9 @@ function BadgeCard({ def, unlocked, store, onSelect }: { def: BadgeDef; unlocked
     <View
       onClick={showDetail}
       className={classNames(
-        'rounded-2xl p-2 active:scale-95 transition-all flex flex-col items-center',
-        unlocked ? 'bg-white shadow-sm' : 'bg-white/60'
+        'rounded-2xl p-2 active:scale-95 transition-all flex flex-col items-center animate-card-enter',
+        `stagger-${(index % 6) + 1}`,
+        unlocked ? 'bg-card backdrop-blur-md shadow-glass border border-white/20' : 'bg-white/60 border border-white/30'
       )}
     >
       {/* Icon circle */}
@@ -166,7 +167,7 @@ function BadgeCard({ def, unlocked, store, onSelect }: { def: BadgeDef; unlocked
         <>
           <View className="w-full bg-slate-100 rounded-full overflow-hidden mb-0.5" style={{ height: '4px' }}>
             <View
-              className="h-full bg-gradient-to-r from-indigo-400 to-purple-400 rounded-full transition-all duration-500"
+              className="h-full bg-gradient-to-r from-emerald-400 to-teal-400 rounded-full transition-all duration-500"
               style={{ width: `${pct}%` }}
             />
           </View>
@@ -213,7 +214,7 @@ function BadgeDetailDialog({ def, unlocked, progress, onClose }: {
           <View className="w-full">
             <View className="w-full bg-slate-100 rounded-full overflow-hidden mb-1" style={{ height: '8px' }}>
               <View
-                className="h-full bg-gradient-to-r from-indigo-400 to-purple-400 rounded-full transition-all duration-500"
+                className="h-full bg-gradient-to-r from-emerald-400 to-teal-400 rounded-full transition-all duration-500"
                 style={{ width: `${pct}%` }}
               />
             </View>

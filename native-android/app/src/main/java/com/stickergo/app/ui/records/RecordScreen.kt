@@ -3,6 +3,8 @@ package com.stickergo.app.ui.records
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -166,16 +168,29 @@ private fun RecordCard(record: RecordEntity, onEdit: () -> Unit, onDelete: () ->
     val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()) }
     val categoryLabel = RecordViewModel.CATEGORIES.find { it.first == record.category }?.second ?: record.category
     var isExpanded by remember { mutableStateOf(false) }
-    
-    
+
+    // Animated image height: 160dp collapsed → fill-width expanded
+    val imageHeight by animateDpAsState(
+        targetValue = if (isExpanded && record.photoPath != null) 400.dp else 160.dp,
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = 300f),
+        label = "imageHeight"
+    )
 
     Card(
-        modifier = Modifier.fillMaxWidth().clickable { isExpanded = !isExpanded },
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { isExpanded = !isExpanded },
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(
+            modifier = Modifier
+                .padding(16.dp)
+                .animateContentSize(
+                    animationSpec = spring(dampingRatio = 0.6f, stiffness = 280f)
+                )
+        ) {
             // Header row with category + actions
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(categoryLabel, style = MaterialTheme.typography.labelMedium, color = BrandPrimary, fontWeight = FontWeight.Medium)
@@ -197,7 +212,7 @@ private fun RecordCard(record: RecordEntity, onEdit: () -> Unit, onDelete: () ->
             Spacer(Modifier.height(8.dp))
             Text(record.text, style = MaterialTheme.typography.bodyMedium, color = OnBackground)
 
-            // Photo - keep original aspect ratio
+            // Photo - animated height transition
             record.photoPath?.let { path ->
                 Spacer(Modifier.height(10.dp))
                 AsyncImage(
@@ -205,9 +220,9 @@ private fun RecordCard(record: RecordEntity, onEdit: () -> Unit, onDelete: () ->
                     contentDescription = null,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .then(if (isExpanded) Modifier else Modifier.height(160.dp))
+                        .height(imageHeight)
                         .clip(RoundedCornerShape(14.dp)),
-                    contentScale = if (isExpanded) ContentScale.FillWidth else ContentScale.Crop
+                    contentScale = ContentScale.FillWidth
                 )
             }
 

@@ -1,17 +1,24 @@
 import { View as TaroView, Text as TaroText, Textarea as TaroTextarea, Button as TaroButton } from '@tarojs/components'
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect, useCallback } from 'react'
 import { useStore, Task, Log } from '../../store/useStore'
 import classNames from 'classnames'
 import Taro from '@tarojs/taro'
+import dayjs from 'dayjs'
 import { soundService } from '../../utils/sound'
 import RewardAnimation from '../../components/RewardAnimation'
 import { FeedbackService } from '../../store/feedback.service'
 import { vibrate } from '../../utils/platform'
+import { TaskSprite } from '../../components/lottie/TaskSprite'
+import { GachaMachine, rollGacha, GachaReward } from '../../components/lottie/GachaMachine'
+import { LottiePlayer } from '../../components/lottie/LottiePlayer'
+import moodTransformData from '../../assets/lottie/mood_transform.json'
 
 const View = TaroView as any
 const Text = TaroText as any
 const Textarea = TaroTextarea as any
 const Button = TaroButton as any
+
+const GACHA_DATE_KEY = 'last-gacha-date'
 
 export default function Home() {
   const { user, tasks, toggleTask, toggleTaskActive, toggleMonthlyTask, addMagnets } = useStore()
@@ -24,11 +31,32 @@ export default function Home() {
   const [pendingReward, setPendingReward] = useState(0)
 
   const [showMood, setShowMood] = useState(false)
-  const [moodSuccess, setMoodSuccess] = useState(false)
+  const [moodPhase, setMoodPhase] = useState<'select' | 'transforming' | 'done'>('select')
+  const [moodType, setMoodType] = useState<string>('')
+  const [moodTransformTrigger, setMoodTransformTrigger] = useState(0)
   const [showMoment, setShowMoment] = useState(false)
   const [momentDesc, setMomentDesc] = useState('')
   const [momentAmount, setMomentAmount] = useState(1)
 
+  // ── Gacha state ──
+  const [gachaAvailable, setGachaAvailable] = useState(false)
+  const [celebrateMap, setCelebrateMap] = useState<Record<string, number>>({})
+
+  useEffect(() => {
+    const lastDate = Taro.getStorageSync(GACHA_DATE_KEY) || ''
+    const today = dayjs().format('YYYY-MM-DD')
+    setGachaAvailable(lastDate !== today)
+  }, [])
+
+  const handleGachaReward = useCallback((reward: GachaReward) => {
+    addMagnets(reward.amount, `每日扭蛋: ${reward.label}`, 'earn')
+    Taro.setStorageSync(GACHA_DATE_KEY, dayjs().format('YYYY-MM-DD'))
+    setGachaAvailable(false)
+    soundService.playFanfare()
+    FeedbackService.showTaskComplete('gacha', false)
+  }, [addMagnets])
+
+  // ── Task filtering ──
   const allDailyTasks = useMemo(() => tasks.filter(t => t.type === 'daily'), [tasks])
   const activeDailyTasks = useMemo(() => allDailyTasks.filter(t => t.isActive), [allDailyTasks])
   const dailyTasks = activeDailyTasks
@@ -40,7 +68,7 @@ export default function Home() {
     return { completed, total }
   }, [activeDailyTasks])
 
-  // --- Handlers ---
+  // ── Handlers ──
   const handleTaskClick = (taskId: string, taskTitle: string, isMonthly: boolean = false) => {
     vibrate('light')
     setReflectionTask({ id: taskId, title: taskTitle, isMonthly })
@@ -54,6 +82,8 @@ export default function Home() {
     } else {
       toggleTask(reflectionTask.id, emotion)
     }
+    // Trigger sprite celebration
+    setCelebrateMap(prev => ({ ...prev, [reflectionTask.id]: (prev[reflectionTask.id] || 0) + 1 }))
     FeedbackService.showTaskComplete(reflectionTask.id)
   }
 
@@ -71,16 +101,26 @@ export default function Home() {
       setReflectionDone(false)
       setPendingReward(0)
       setReflectionEmotion(undefined)
-    }, 1800)
+    }, 2000)
   }
 
-  const handleMoodConvert = (moodLabel: string) => {
-    Taro.showLoading({ title: '转换心情中...' })
+  // ── Mood converter with Lottie ──
+  const handleMoodStart = (mood: string) => {
+    vibrate('medium')
+    setMoodType(mood)
+    setMoodPhase('transforming')
+    setMoodTransformTrigger(prev => prev + 1)
+    soundService.playChime()
+  }
+
+  const handleMoodTransformComplete = () => {
+    addMagnets(2, `心情转换: 处理了 ${moodType}`, 'mood')
+    setMoodPhase('done')
     setTimeout(() => {
-      Taro.hideLoading()
-      addMagnets(2, `心情转换: 处理了 ${moodLabel}`, 'mood')
-      setMoodSuccess(true)
-    }, 500)
+      setShowMood(false)
+      setMoodPhase('select')
+      setMoodType('')
+    }, 2000)
   }
 
   const submitMoment = () => {
@@ -97,56 +137,66 @@ export default function Home() {
       <RewardAnimation />
 
       <View className="px-5 pt-12 pb-4">
-        {/* Balance Bar */}
-        <View className="bg-white/60 backdrop-blur-md rounded-3xl px-5 py-3 flex justify-between items-center shadow-sm border border-white/40">
-          <View className="bg-white rounded-xl px-3 py-1.5 flex items-center gap-1 shadow-sm">
-            <Text className="text-sm">🧲</Text>
-            <Text className="font-bold text-slate-800 text-base">{user.magnets}</Text>
-          </View>
-          <View className="bg-white rounded-xl px-3 py-1.5 flex items-center gap-1 shadow-sm">
-            <Text className="text-sm">⭐</Text>
-            <Text className="font-bold text-slate-800 text-base">{user.starTokens || 0}</Text>
-          </View>
-          {(user.streak || 0) > 0 && (
+        {/* Balance Bar + Gacha */}
+        <View className="bg-card backdrop-blur-md rounded-3xl px-4 py-3 flex justify-between items-center shadow-glass border border-white/20">
+          <View className="flex items-center gap-2">
             <View className="bg-white rounded-xl px-3 py-1.5 flex items-center gap-1 shadow-sm">
-              <Text className="text-sm">🔥</Text>
-              <Text className="font-bold text-slate-800 text-sm">{user.streak}天</Text>
+              <Text className="text-sm">🧲</Text>
+              <Text className="font-bold text-slate-800 text-base">{user.magnets}</Text>
             </View>
-          )}
+            <View className="bg-white rounded-xl px-3 py-1.5 flex items-center gap-1 shadow-sm">
+              <Text className="text-sm">⭐</Text>
+              <Text className="font-bold text-slate-800 text-base">{user.starTokens || 0}</Text>
+            </View>
+            {(user.streak || 0) > 0 && (
+              <View className="bg-white rounded-xl px-3 py-1.5 flex items-center gap-1 shadow-sm">
+                <Text className="text-sm">🔥</Text>
+                <Text className="font-bold text-slate-800 text-sm">{user.streak}天</Text>
+              </View>
+            )}
+          </View>
+
+          {/* Gacha machine */}
+          <View className="flex-shrink-0 -my-8 -mr-2">
+            <GachaMachine
+              available={gachaAvailable}
+              onReward={handleGachaReward}
+            />
+          </View>
         </View>
 
         {/* Mood Converter Card */}
         <View
-          onClick={() => { vibrate('light'); setMoodSuccess(false); setShowMood(true) }}
-          className="mt-3 bg-white rounded-2xl p-4 flex items-center shadow-sm active:scale-95 transition-all">
+          onClick={() => { vibrate('light'); setMoodPhase('select'); setShowMood(true) }}
+          className="mt-3 bg-card backdrop-blur-md rounded-2xl p-4 flex items-center shadow-glass border border-white/20 active:scale-95 transition-all">
           <Text className="text-2xl mr-3">🌈</Text>
           <View className="flex-1">
             <Text className="text-base font-bold text-slate-800 block">心情转换器</Text>
             <Text className="text-xs text-slate-500">把坏心情变成好心情，赢取磁贴</Text>
           </View>
-          <Text className="text-xs font-bold text-indigo-500">去转换 ></Text>
+          <Text className="text-xs font-bold text-indigo-500">去转换 &gt;</Text>
         </View>
 
         {/* Tab Switcher */}
-        <View className="flex gap-4 mt-4 mb-4 items-center">
+        <View className="flex gap-2 mt-4 mb-4 bg-white/60 backdrop-blur-md rounded-2xl p-1">
           <View
             onClick={() => setActiveTab('daily')}
-            className="flex items-center active:scale-95 transition-all">
-            <Text className={classNames("text-lg", activeTab === 'daily' ? 'text-indigo-600' : 'text-slate-400')}>⚡</Text>
-            <Text className={classNames("ml-1 text-xl font-bold", activeTab === 'daily' ? 'text-slate-800' : 'text-slate-400')}>今日挑战</Text>
+            className={classNames('flex-1 rounded-xl py-2.5 text-center text-sm font-bold transition-all active:scale-95',
+              activeTab === 'daily' ? 'bg-gradient-to-r from-indigo-500 to-purple-500 text-white shadow-md shadow-indigo-200' : 'text-slate-500')}>
+            <Text>⚡ 今日挑战</Text>
           </View>
           <View
             onClick={() => setActiveTab('monthly')}
-            className="flex items-center active:scale-95 transition-all">
-            <Text className={classNames("text-lg", activeTab === 'monthly' ? 'text-indigo-600' : 'text-slate-400')}>🏆</Text>
-            <Text className={classNames("ml-1 text-xl font-bold", activeTab === 'monthly' ? 'text-slate-800' : 'text-slate-400')}>恒心榜单</Text>
+            className={classNames('flex-1 rounded-xl py-2.5 text-center text-sm font-bold transition-all active:scale-95',
+              activeTab === 'monthly' ? 'bg-gradient-to-r from-indigo-500 to-purple-500 text-white shadow-md shadow-indigo-200' : 'text-slate-500')}>
+            <Text>🏆 恒心榜单</Text>
           </View>
         </View>
 
-        {/* Task Grid or Monthly List */}
+        {/* Task Grid / Monthly List */}
         {activeTab === 'daily' ? (
           <View className="grid grid-cols-2 gap-3">
-            {dailyTasks.map(task => {
+            {dailyTasks.map((task, i) => {
               const dailyLimit = task.dailyLimit || 1
               const completedCount = task.completedCount || 0
               const isCompleted = completedCount >= dailyLimit
@@ -155,30 +205,42 @@ export default function Home() {
                   key={task.id}
                   onClick={() => !isCompleted && handleTaskClick(task.id, task.title)}
                   className={classNames(
-                    "rounded-3xl p-4 flex flex-col items-center text-center shadow-sm border transition-all active:scale-95",
+                    "rounded-3xl p-4 flex flex-col items-center text-center border transition-all active:scale-95 relative animate-card-enter",
+                    `stagger-${(i % 6) + 1}`,
                     isCompleted
                       ? "bg-gradient-to-br from-slate-100 to-slate-50 border-slate-100"
-                      : "bg-white border-slate-100"
+                      : "bg-card backdrop-blur-md border-white/20 shadow-glass"
                   )}>
                   {isCompleted && (
                     <View
                       onClick={(e) => { e.stopPropagation(); toggleTask(task.id, undefined); vibrate('light') }}
-                      className="absolute top-1 right-1 w-7 h-7 flex items-center justify-center">
+                      className="absolute top-2 right-2 w-7 h-7 flex items-center justify-center z-10">
                       <Text className="text-slate-400 text-sm">↩</Text>
                     </View>
                   )}
-                  <View
-                    className={classNames(
-                      "w-14 h-14 rounded-full flex items-center justify-center text-2xl mb-2",
-                      isCompleted
-                        ? "bg-gradient-to-br from-slate-300 to-slate-200"
-                        : "bg-gradient-to-br from-indigo-50 to-purple-50"
-                    )}>
-                    <Text>{isCompleted ? '✓' : task.icon}</Text>
+                  {/* Lottie monster sprite replaces static emoji */}
+                  <View className="mb-1">
+                    <TaskSprite
+                      taskId={task.id}
+                      size={52}
+                      completed={isCompleted}
+                      celebrateTrigger={celebrateMap[task.id] || 0}
+                      onCelebrateEnd={() => {
+                        // Remove celebration from map after it completes
+                        setCelebrateMap(prev => {
+                          const next = { ...prev }
+                          delete next[task.id]
+                          return next
+                        })
+                      }}
+                    />
                   </View>
                   <Text className={classNames("text-sm font-medium text-center", isCompleted ? "text-slate-400" : "text-slate-800")}>{task.title}</Text>
                   <View className="flex items-center mt-1">
                     <Text className="text-xs font-medium text-amber-600">+{task.magnetReward} 🧲</Text>
+                    {dailyLimit > 1 && (
+                      <Text className="text-xs text-slate-400 ml-1">({completedCount}/{dailyLimit})</Text>
+                    )}
                   </View>
                 </View>
               )
@@ -192,7 +254,7 @@ export default function Home() {
           </View>
         ) : (
           <View className="flex flex-col gap-3">
-            {monthlyTasks.map(task => {
+            {monthlyTasks.map((task, i) => {
               const progress = task.monthlyProgress || 0
               const target = task.targetDays || 20
               const pct = Math.min(100, (progress / target) * 100)
@@ -202,12 +264,18 @@ export default function Home() {
                   key={task.id}
                   onClick={() => !isAchieved && handleTaskClick(task.id, task.title, true)}
                   className={classNames(
-                    "rounded-3xl p-4 shadow-sm border transition-all active:scale-95",
-                    isAchieved ? "bg-emerald-50 border-emerald-200" : "bg-white border-slate-100"
+                    "rounded-3xl p-4 shadow-glass border transition-all active:scale-95 animate-card-enter",
+                    `stagger-${(i % 6) + 1}`,
+                    isAchieved ? "bg-emerald-50 border-emerald-200" : "bg-card backdrop-blur-md border-white/20"
                   )}>
                   <View className="flex items-center">
-                    <View className="w-10 h-10 bg-yellow-100 rounded-full flex items-center justify-center text-xl mr-3">
-                      <Text>{task.icon}</Text>
+                    <View className="mr-3">
+                      <TaskSprite
+                        taskId={task.id}
+                        size={44}
+                        completed={isAchieved}
+                        celebrateTrigger={celebrateMap[task.id] || 0}
+                      />
                     </View>
                     <View className="flex-1">
                       <Text className="font-bold text-slate-800 block">{task.title}</Text>
@@ -233,37 +301,66 @@ export default function Home() {
         )}
       </View>
 
-      {/* Mood Modal */}
+      {/* ── Mood Modal with Lottie transform ── */}
       {showMood && (
-        <View className="fixed inset-0 z-50 flex items-center justify-center animate-fade-in p-6" onClick={() => setShowMood(false)}>
+        <View className="fixed inset-0 z-50 flex items-center justify-center animate-fade-in p-6" onClick={() => { setShowMood(false); setMoodPhase('select') }}>
           <View className="absolute inset-0 bg-slate-900/60" />
-          <View className="relative bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl animate-scale-in" onClick={(e) => e.stopPropagation()}>
-            {!moodSuccess ? (
-              <>
-                <Text className="text-lg font-bold text-center block mb-2">🌈 心情转换器</Text>
-                <Text className="text-center text-slate-400 text-xs block mb-6">把小情绪变成正能量！</Text>
-                <View className="grid grid-cols-3 gap-3 mb-6">
-                  {[{icon:'🔴',label:'怒气怪兽'},{icon:'🔵',label:'忧郁怪兽'},{icon:'⚫',label:'害怕怪兽'}].map(m => (
-                    <View key={m.label} onClick={() => { vibrate('medium'); handleMoodConvert(m.label) }} className="flex flex-col items-center justify-center p-4 rounded-2xl bg-slate-50 active:scale-95 transition-all">
-                      <Text className="text-4xl mb-2">{m.icon}</Text>
-                      <Text className="text-xs font-bold text-slate-600">{m.label}</Text>
-                    </View>
-                  ))}
-                </View>
-                <Button onClick={() => setShowMood(false)} className="w-full bg-slate-100 text-slate-600 text-sm py-3 rounded-xl font-bold">取消</Button>
-              </>
-            ) : (
-              <View className="flex flex-col items-center justify-center py-4">
-                <Text className="text-6xl mb-4 animate-bounce-in">🟢</Text>
-                <Text className="text-xl font-bold text-emerald-500 mb-2">平静怪兽</Text>
-                <Text className="text-slate-500 text-sm text-center mb-6">不好的情绪已经被处理掉啦！现在的你充满了平静与力量 ✨</Text>
-                <View className="bg-yellow-100 px-4 py-2 rounded-full mb-6">
-                  <Text className="text-yellow-800 font-bold text-sm">+2 磁贴 🧲</Text>
-                </View>
-                <Button onClick={() => setShowMood(false)} className="w-full bg-emerald-500 text-white rounded-xl font-bold py-3 shadow-lg">太棒了</Button>
+
+          {moodPhase === 'select' && (
+            <View className="relative bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl animate-scale-in" onClick={(e) => e.stopPropagation()}>
+              <Text className="text-lg font-bold text-center block mb-2">🌈 心情转换器</Text>
+              <Text className="text-center text-slate-400 text-xs block mb-6">把小情绪变成正能量！</Text>
+              <View className="grid grid-cols-3 gap-3 mb-6">
+                {[
+                  { icon: '😤', label: '怒气怪兽', mood: '怒气' },
+                  { icon: '😢', label: '忧郁怪兽', mood: '忧郁' },
+                  { icon: '😨', label: '害怕怪兽', mood: '害怕' },
+                ].map(m => (
+                  <View key={m.label}
+                    onClick={() => handleMoodStart(m.mood)}
+                    className="flex flex-col items-center justify-center p-4 rounded-2xl bg-slate-50 active:scale-95 transition-all">
+                    <Text className="text-4xl mb-2">{m.icon}</Text>
+                    <Text className="text-xs font-bold text-slate-600">{m.label}</Text>
+                  </View>
+                ))}
               </View>
-            )}
-          </View>
+              <Button onClick={() => setShowMood(false)} className="w-full bg-slate-100 text-slate-600 text-sm py-3 rounded-xl font-bold">取消</Button>
+            </View>
+          )}
+
+          {moodPhase === 'transforming' && (
+            <View className="relative flex flex-col items-center justify-center" onClick={(e) => e.stopPropagation()}>
+              {/* Lottie mood transform animation */}
+              <View className="w-56 h-56 mb-4">
+                <LottiePlayer
+                  animationData={moodTransformData}
+                  width={224}
+                  height={224}
+                  loop={false}
+                  autoplay={true}
+                  speed={1}
+                  playTrigger={moodTransformTrigger}
+                  onComplete={handleMoodTransformComplete}
+                  fallbackEmoji="🌈"
+                />
+              </View>
+              <Text className="text-white text-lg font-bold mb-1">正在转化情绪能量...</Text>
+              <Text className="text-white/70 text-sm">深呼吸，坏情绪正在被净化 ✨</Text>
+            </View>
+          )}
+
+          {moodPhase === 'done' && (
+            <View className="relative bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl animate-scale-in flex flex-col items-center" onClick={(e) => e.stopPropagation()}>
+              <Text className="text-6xl mb-4">🌟</Text>
+              <Text className="text-xl font-bold text-emerald-500 mb-2">情绪转化成功！</Text>
+              <Text className="text-slate-500 text-sm text-center mb-6">不好的情绪已经被魔法净化啦！现在的你充满了平静与力量 ✨</Text>
+              <View className="bg-yellow-100 px-4 py-2 rounded-full mb-6">
+                <Text className="text-yellow-800 font-bold text-sm">+2 磁贴 🧲</Text>
+              </View>
+              <Button onClick={() => { setShowMood(false); setMoodPhase('select') }}
+                className="w-full bg-emerald-500 text-white rounded-xl font-bold py-3 shadow-lg press-spring">太棒了</Button>
+            </View>
+          )}
         </View>
       )}
 
@@ -329,11 +426,11 @@ export default function Home() {
             </View>
           ) : (
             <View className="relative flex flex-col items-center">
-              <Text className="animate-confetti-ul" style={{ position: 'absolute', top: 0, left: '50%', fontSize: '22px' }}>⭐</Text>
-              <Text className="animate-confetti-ur" style={{ position: 'absolute', top: 0, left: '50%', fontSize: '22px' }}>🌟</Text>
-              <Text className="animate-confetti-l" style={{ position: 'absolute', top: '20px', left: '50%', fontSize: '18px' }}>✨</Text>
-              <Text className="animate-confetti-r" style={{ position: 'absolute', top: '20px', left: '50%', fontSize: '18px' }}>🎉</Text>
-              <Text className="animate-confetti-u" style={{ position: 'absolute', top: 0, left: '50%', fontSize: '22px' }}>🧲</Text>
+              <Text className="animate-confetti-ul" style={{ position: 'absolute', top: 0, left: 'calc(50% - 11px)', fontSize: '22px' }}>⭐</Text>
+              <Text className="animate-confetti-ur" style={{ position: 'absolute', top: 0, left: 'calc(50% - 11px)', fontSize: '22px' }}>🌟</Text>
+              <Text className="animate-confetti-l" style={{ position: 'absolute', top: '20px', left: 'calc(50% - 9px)', fontSize: '18px' }}>✨</Text>
+              <Text className="animate-confetti-r" style={{ position: 'absolute', top: '20px', left: 'calc(50% - 9px)', fontSize: '18px' }}>🎉</Text>
+              <Text className="animate-confetti-u" style={{ position: 'absolute', top: 0, left: 'calc(50% - 11px)', fontSize: '22px' }}>🧲</Text>
               <View className="bg-white rounded-3xl px-10 py-8 flex flex-col items-center shadow-2xl animate-bounce-in">
                 <Text className="text-6xl mb-3">{reflectionEmotion === 'happy' ? '🤩' : '💪'}</Text>
                 <Text className="text-2xl font-black text-slate-800 mb-3">太棒了！</Text>

@@ -22,6 +22,9 @@ import androidx.compose.ui.unit.sp
 import com.stickergo.app.data.model.FamilyMemberEntity
 import com.stickergo.app.data.model.TaskEntity
 import com.stickergo.app.ui.theme.*
+import com.stickergo.app.ui.components.MascotInline
+import com.stickergo.app.ui.components.MascotAnimType
+import com.airbnb.lottie.compose.LottieConstants
 
 data class PersonGroup(
     val familyMember: FamilyMemberEntity?,
@@ -148,15 +151,24 @@ private fun MiniTaskRow(
                 Icon(Icons.Default.Check, contentDescription = "撤销", modifier = Modifier.size(16.dp), tint = Success)
             }
         } else {
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(BgPurple.copy(alpha = 0.1f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(task.icon, fontSize = 16.sp)
+            // Assign different halloween smoothymon per task icon
+            val monsterType = when (task.icon) {
+                "🌅" -> MascotAnimType.SMOOTHYMON_HW1
+                "📚" -> MascotAnimType.SMOOTHYMON_HW2
+                "🏃" -> MascotAnimType.SMOOTHYMON_HW3
+                "🧹" -> MascotAnimType.SMOOTHYMON_HW4
+                "✏️" -> MascotAnimType.SMOOTHYMON_HW1
+                "💝" -> MascotAnimType.SMOOTHYMON_HW2
+                "🎨" -> MascotAnimType.SMOOTHYMON_HW3
+                else -> MascotAnimType.SMOOTHYMON_TYPING
             }
+            MascotInline(
+                animType = monsterType,
+                modifier = Modifier.size(32.dp),
+                autoPlay = true,
+                iterations = LottieConstants.IterateForever,
+                size = 32
+            )
         }
         Spacer(Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {

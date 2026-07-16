@@ -288,7 +288,7 @@ export default function Profile() {
             <View className="px-4">
             {mode === 'tasks' ? (
                 tasks.map((t, index) => (
-                    <View key={t.id} className="bg-white p-4 rounded-xl mb-3">
+                    <View key={t.id} className="bg-card backdrop-blur-md p-4 rounded-xl shadow-glass border border-white/20 mb-3">
                         <View className="flex justify-between items-center">
                             <View className="flex items-center flex-1">
                                 {isReorderMode && (
@@ -349,7 +349,7 @@ export default function Profile() {
                 ))
             ) : (
                 rewards.map((r, index) => (
-                    <View key={r.id} className="bg-white p-4 rounded-xl mb-3">
+                    <View key={r.id} className="bg-card backdrop-blur-md p-4 rounded-xl shadow-glass border border-white/20 mb-3">
                         <View className="flex justify-between items-center">
                             <View className="flex items-center flex-1">
                                 {isReorderMode && (
@@ -410,8 +410,8 @@ export default function Profile() {
                             maxlength={-1}
                         />
                         <View className="flex gap-2">
-                            <Button onClick={() => setShowImport(false)} className="flex-1">取消</Button>
-                            <Button onClick={handleImport} className="flex-1 bg-blue-500 text-white">确认</Button>
+                            <Button onClick={() => setShowImport(false)} className="flex-1 m-0">取消</Button>
+                            <Button onClick={handleImport} className="flex-1 bg-blue-500 text-white m-0">确认</Button>
                         </View>
                     </View>
                 </View>
@@ -718,6 +718,7 @@ export default function Profile() {
   return (
     <View className="min-h-screen bg-bg-blue p-4 font-sans pb-24">
       <View className="flex items-center gap-4 mb-6 relative mt-4">
+          <View className="absolute -top-6 -right-6 w-32 h-32 bg-cyan-200 rounded-full blur-3xl opacity-40 pointer-events-none" />
           <View
              className="w-20 h-20 bg-white rounded-full flex items-center justify-center text-4xl shadow-sm border-4 border-white relative overflow-hidden"
              onClick={() => setIsEditingProfile(true)}
@@ -737,7 +738,7 @@ export default function Profile() {
 
         <BadgeGrid />
 
-        <View className="bg-white rounded-2xl shadow-sm overflow-hidden mb-6">
+        <View className="bg-card backdrop-blur-md rounded-2xl shadow-glass border border-white/20 overflow-hidden mb-6">
             <View className="p-4 bg-slate-50 border-b border-slate-100 flex justify-between items-center">
                 <Text className="text-xs font-bold text-slate-500">🔒 家长管理中心</Text>
             </View>

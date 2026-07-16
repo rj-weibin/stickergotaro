@@ -132,6 +132,9 @@ interface FamilyMemberDao {
     @Delete
     suspend fun delete(member: FamilyMemberEntity)
 
+    @Query("DELETE FROM family_members")
+    suspend fun deleteAll()
+
     @Query("SELECT COUNT(*) FROM family_members")
     suspend fun getCount(): Int
 }

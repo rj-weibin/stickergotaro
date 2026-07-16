@@ -29,9 +29,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.stickergo.app.data.model.TaskEntity
+import com.airbnb.lottie.compose.*
 import com.stickergo.app.ui.components.AppIcon
 import com.stickergo.app.ui.components.AppIcons
 import com.stickergo.app.ui.components.MascotOverlay
+import com.stickergo.app.ui.components.MascotInline
 import com.stickergo.app.ui.components.MascotAnimType
 import com.stickergo.app.ui.theme.*
 import kotlinx.coroutines.delay
@@ -79,6 +81,7 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                     Card(
                         modifier = Modifier
                             .weight(1f)
+                            .height(68.dp)
                             .clickable { viewModel.toggleMoodDialog(true) },
                         shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -257,34 +260,24 @@ private fun buildPersonGroups(
 // === Compact gacha entry card (for side-by-side with mood) ===
 @Composable
 private fun GachaMiniCard(incompleteCount: Int, onClick: () -> Unit) {
-    val infiniteTransition = rememberInfiniteTransition(label = "wiggle")
-    val wiggle by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 10f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(800, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "wiggle"
-    )
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            .height(68.dp)
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = SurfaceGlass)
     ) {
         Row(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                "🎰",
-                fontSize = 22.sp,
-                modifier = Modifier.offset(
-                    x = (3 * kotlin.math.sin(wiggle * 0.1.toFloat())).dp,
-                    y = (2 * kotlin.math.cos(wiggle * 0.15.toFloat())).dp
-                )
+            MascotInline(
+                animType = MascotAnimType.SMOOTHYMON_TYPING,
+                modifier = Modifier.size(40.dp),
+                autoPlay = true,
+                iterations = LottieConstants.IterateForever,
+                size = 40
             )
             Spacer(Modifier.width(8.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -443,23 +436,30 @@ private fun TaskCard(
                     .padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                // ── Lottie monster sprite replaces static emoji circle ──
                 Box(
-                    modifier = Modifier
-                        .size(52.dp)
-                        .background(
-                            brush = if (isCompleted) Brush.linearGradient(listOf(Color(0xFFD1D5DB), Color(0xFFE5E7EB)))
-                            else Brush.linearGradient(listOf(Color(0xFFE0E7FF), Color(0xFFF3E8FF))),
-                            shape = CircleShape
-                        ),
+                    modifier = Modifier.size(56.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     if (isCompleted) {
-                        AppIcon(AppIcons.Check, "已完成", size = 26.dp)
+                        Box(
+                            modifier = Modifier
+                                .size(52.dp)
+                                .background(
+                                    brush = Brush.linearGradient(listOf(Color(0xFFD1D5DB), Color(0xFFE5E7EB))),
+                                    shape = CircleShape
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            AppIcon(AppIcons.Check, "已完成", size = 26.dp)
+                        }
                     } else {
-                        Text(
-                            text = task.icon,
-                            fontSize = 26.sp,
-                            color = Color.Unspecified
+                        MascotInline(
+                            animType = MascotAnimType.SMOOTHYMON_TYPING,
+                            modifier = Modifier.size(52.dp),
+                            autoPlay = true,
+                            iterations = LottieConstants.IterateForever,
+                            size = 52
                         )
                     }
                 }

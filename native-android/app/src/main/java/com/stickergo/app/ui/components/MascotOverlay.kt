@@ -15,13 +15,7 @@ import androidx.compose.ui.unit.sp
 import com.airbnb.lottie.compose.*
 
 /**
- * Reusable mascot Lottie animation component.
- *
- * @param animType which raw animation to play
- * @param label optional text shown below the animation
- * @param modifier modifier for the outer container
- * @param onAnimationComplete called when the animation finishes playing
- * @param onDismiss called when the user taps the overlay to dismiss it
+ * Overlay: full-screen Lottie with auto-dismiss.
  */
 @Composable
 fun MascotOverlay(
@@ -32,16 +26,7 @@ fun MascotOverlay(
     onAnimationComplete: () -> Unit = {},
     onDismiss: (() -> Unit)? = null
 ) {
-    val spec = LottieCompositionSpec.RawRes(
-        when (animType) {
-            MascotAnimType.TAP_BURST -> com.stickergo.app.R.raw.tap_burst
-            MascotAnimType.SMOOTHYMON_TYPING -> com.stickergo.app.R.raw.smoothymon_typing
-            MascotAnimType.CUTE_BABY_GIRL -> com.stickergo.app.R.raw.cute_baby_girl
-            MascotAnimType.GACHA_MACHINE -> com.stickergo.app.R.raw.tap_burst
-            MascotAnimType.GAMING_CONSOLE -> com.stickergo.app.R.raw.gaming_console
-        }
-    )
-
+    val spec = LottieCompositionSpec.RawRes(animType.toRawRes())
     val composition by rememberLottieComposition(spec)
     val progress by animateLottieCompositionAsState(
         composition = composition,
@@ -49,7 +34,6 @@ fun MascotOverlay(
         isPlaying = true
     )
 
-    // Auto-dismiss when animation completes
     if (autoDismiss && progress >= 0.99f && onDismiss != null) {
         LaunchedEffect(progress) {
             onAnimationComplete()
@@ -61,12 +45,11 @@ fun MascotOverlay(
     Box(
         modifier = modifier
             .then(
-                if (onDismiss != null) {
-                    Modifier.clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) { onDismiss() }
-                } else Modifier
+                if (onDismiss != null) Modifier.clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) { onDismiss() }
+                else Modifier
             ),
         contentAlignment = Alignment.Center
     ) {
@@ -74,31 +57,18 @@ fun MascotOverlay(
             LottieAnimation(
                 composition = composition,
                 progress = { progress },
-                modifier = Modifier.size(
-                    when (animType) {
-                        MascotAnimType.TAP_BURST -> 220.dp
-                        MascotAnimType.SMOOTHYMON_TYPING -> 160.dp
-                        MascotAnimType.CUTE_BABY_GIRL -> 100.dp
-                        MascotAnimType.GACHA_MACHINE -> 280.dp
-                        MascotAnimType.GAMING_CONSOLE -> 240.dp
-                    }
-                )
+                modifier = Modifier.size(animType.overlaySize())
             )
             if (label != null) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = label,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
+                Text(label, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
             }
         }
     }
 }
 
 /**
- * Play an inline Lottie animation (non-overlay, composable-in-place).
+ * Inline Lottie — composable in place, supports looping.
  */
 @Composable
 fun MascotInline(
@@ -108,16 +78,7 @@ fun MascotInline(
     iterations: Int = 1,
     size: Int = 120
 ) {
-    val spec = LottieCompositionSpec.RawRes(
-        when (animType) {
-            MascotAnimType.TAP_BURST -> com.stickergo.app.R.raw.tap_burst
-            MascotAnimType.SMOOTHYMON_TYPING -> com.stickergo.app.R.raw.smoothymon_typing
-            MascotAnimType.CUTE_BABY_GIRL -> com.stickergo.app.R.raw.cute_baby_girl
-            MascotAnimType.GACHA_MACHINE -> com.stickergo.app.R.raw.tap_burst
-            MascotAnimType.GAMING_CONSOLE -> com.stickergo.app.R.raw.gaming_console
-        }
-    )
-
+    val spec = LottieCompositionSpec.RawRes(animType.toRawRes())
     val composition by rememberLottieComposition(spec)
 
     if (autoPlay) {
@@ -144,5 +105,40 @@ enum class MascotAnimType {
     SMOOTHYMON_TYPING,
     CUTE_BABY_GIRL,
     GAMING_CONSOLE,
-    GACHA_MACHINE
+    // New smoothymon variants
+    SMOOTHYMON_CLAP,      // clapping — task complete, gacha result, mood success
+    SMOOTHYMON_LOVE,      // love/hearts — wish redeem, profile avatar
+    SMOOTHYMON_CRY,       // crying — mood converter sad/angry state
+    SMOOTHYMON_HW1,       // halloween variant 1
+    SMOOTHYMON_HW2,       // halloween variant 2
+    SMOOTHYMON_HW3,       // halloween variant 3
+    SMOOTHYMON_HW4;       // halloween variant 4
+
+    fun toRawRes(): Int = when (this) {
+        TAP_BURST -> com.stickergo.app.R.raw.tap_burst
+        SMOOTHYMON_TYPING -> com.stickergo.app.R.raw.smoothymon_typing
+        CUTE_BABY_GIRL -> com.stickergo.app.R.raw.cute_baby_girl
+        GAMING_CONSOLE -> com.stickergo.app.R.raw.gaming_console
+        SMOOTHYMON_CLAP -> com.stickergo.app.R.raw.smoothymon_clap
+        SMOOTHYMON_LOVE -> com.stickergo.app.R.raw.smoothymon_love
+        SMOOTHYMON_CRY -> com.stickergo.app.R.raw.smoothymon_cry
+        SMOOTHYMON_HW1 -> com.stickergo.app.R.raw.smoothymon_hw1
+        SMOOTHYMON_HW2 -> com.stickergo.app.R.raw.smoothymon_hw2
+        SMOOTHYMON_HW3 -> com.stickergo.app.R.raw.smoothymon_hw3
+        SMOOTHYMON_HW4 -> com.stickergo.app.R.raw.smoothymon_hw4
+    }
+
+    fun overlaySize() = when (this) {
+        TAP_BURST -> 220.dp
+        SMOOTHYMON_TYPING -> 160.dp
+        CUTE_BABY_GIRL -> 100.dp
+        GAMING_CONSOLE -> 240.dp
+        SMOOTHYMON_CLAP -> 180.dp
+        SMOOTHYMON_LOVE -> 160.dp
+        SMOOTHYMON_CRY -> 160.dp
+        SMOOTHYMON_HW1 -> 120.dp
+        SMOOTHYMON_HW2 -> 120.dp
+        SMOOTHYMON_HW3 -> 120.dp
+        SMOOTHYMON_HW4 -> 120.dp
+    }
 }

@@ -163,7 +163,7 @@ export default function Moments() {
                 <View className="bg-white text-slate-600 px-4 py-1.5 rounded-full text-xs font-medium active:scale-95 shadow-sm border border-slate-100 transition-all flex items-center justify-center" onClick={handleImport}>
                     <Text>导入</Text>
                 </View>
-                <View className="bg-indigo-50 text-indigo-500 px-4 py-1.5 rounded-full text-xs font-medium active:scale-95 shadow-sm border border-indigo-100 transition-all flex items-center justify-center" onClick={copyMoments}>
+                <View className="bg-pink-50 text-pink-500 px-4 py-1.5 rounded-full text-xs font-medium active:scale-95 shadow-sm border border-pink-100 transition-all flex items-center justify-center" onClick={copyMoments}>
                     <Text>导出</Text>
                 </View>
             </View>
@@ -199,11 +199,15 @@ export default function Moments() {
                                             {m.description.replace('磁贴时刻: ', '')}
                                         </Text>
                                         {/* 勋章微标 */}
-                                        {getMatchingBadge(m.description) && (
-                                            <View className={`ml-2 px-2 py-0.5 rounded-full bg-gradient-to-r ${getMatchingBadge(m.description)!.bgGradient} border border-white/50 shadow-sm flex items-center justify-center shrink-0`}>
-                                                <Text className="text-sm">{getMatchingBadge(m.description)!.icon}</Text>
-                                            </View>
-                                        )}
+                                        {(() => {
+                                            const momentBadge = getMatchingBadge(m.description)
+                                            if (!momentBadge) return null
+                                            return (
+                                                <View className={`ml-2 px-2 py-0.5 rounded-full bg-gradient-to-r ${momentBadge.bgGradient} border border-white/50 shadow-sm flex items-center justify-center shrink-0`}>
+                                                    <Text className="text-sm">{momentBadge.icon}</Text>
+                                                </View>
+                                            )
+                                        })()}
                                     </View>
                                     
                                     {/* 底部操作栏 */}
@@ -243,7 +247,11 @@ export default function Moments() {
             ))}
 
             {moments.length === 0 && (
-                <View className="text-center py-20 opacity-50">暂无记录</View>
+                <View className="flex flex-col items-center justify-center py-20">
+                    <Text className="text-6xl mb-4">📸</Text>
+                    <Text className="text-slate-700 font-bold text-lg mb-2">还没有美好瞬间</Text>
+                    <Text className="text-slate-400 text-sm text-center">记录下孩子闪闪发光的时刻吧 ✨</Text>
+                </View>
             )}
         </View>
         
@@ -278,7 +286,7 @@ export default function Moments() {
                         />
                     </View>
                     
-                    <Button onClick={saveEdit} className="w-full bg-pink-500 text-white rounded-xl font-bold py-3">保存修改</Button>
+                    <Button onClick={saveEdit} className="w-full bg-pink-500 text-white rounded-xl font-bold py-3 m-0">保存修改</Button>
                 </View>
             </View>
         )}

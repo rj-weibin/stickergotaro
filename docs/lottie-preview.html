@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lottie 动画预览 — 星愿成长纪</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, sans-serif; background: #f0f4ff; padding: 24px; }
+h1 { text-align: center; margin-bottom: 8px; color: #4f46e5; }
+.sub { text-align: center; color: #64748b; margin-bottom: 32px; font-size: 14px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; max-width: 1200px; margin: 0 auto; }
+.card {
+  background: white; border-radius: 20px; padding: 24px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+  display: flex; flex-direction: column; align-items: center;
+  transition: transform 0.2s;
+}
+.card:hover { transform: translateY(-2px); }
+.card h3 { font-size: 16px; color: #1e293b; margin-bottom: 4px; }
+.card .icon { font-size: 28px; margin-bottom: 8px; }
+.card .anim-box { width: 160px; height: 160px; margin: 8px 0; display: flex; align-items: center; justify-content: center; background: #f8fafc; border-radius: 16px; }
+.card .info { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+.section-title { grid-column: 1 / -1; font-size: 20px; font-weight: 700; color: #334155; padding-top: 16px; border-top: 2px solid #e2e8f0; }
+</style>
+</head>
+<body>
+<h1>🎨 星愿成长纪 — Lottie 动画预览</h1>
+<p class="sub">所有动画均使用 lottie-web 原生渲染，与 Android 端完全一致</p>
+<div class="grid" id="grid"></div>
+
+<script>
+const ANIMS = [
+  // ── Task monsters ──
+  { section: '🧒 任务小怪兽 (idle 呼吸动画)', files: [
+    { name: '吃饭怪兽', icon: '🍚', file: 'monster_meal_idle.json' },
+    { name: '洗澡怪兽', icon: '🛁', file: 'monster_bath_idle.json' },
+    { name: '收纳怪兽', icon: '🧸', file: 'monster_tidy_idle.json' },
+    { name: '守时怪兽', icon: '🎒', file: 'monster_school_idle.json' },
+    { name: '作息怪兽', icon: '🌙', file: 'monster_sleep_idle.json' },
+  ]},
+  // ── Gacha ──
+  { section: '🎰 扭蛋系统', files: [
+    { name: '扭蛋机待机', icon: '🎰', file: 'gacha_machine_idle.json' },
+    { name: '扭蛋掉落', icon: '🥚', file: 'gacha_drop.json', loop: false },
+  ]},
+  // ── Effects ──
+  { section: '✨ 特效动画', files: [
+    { name: '庆祝爆裂', icon: '🎉', file: 'celebrate_burst.json', loop: false },
+    { name: '心情转化', icon: '🌈', file: 'mood_transform.json', loop: false },
+  ]},
+  // ── Existing ──
+  { section: '📦 已有动画 (对比参考)', files: [
+    { name: 'tap_burst', icon: '💥', file: 'tap_burst.json', loop: false },
+    { name: 'smoothymon', icon: '👾', file: 'smoothymon_typing.json' },
+    { name: 'cute_baby_girl', icon: '👶', file: 'cute_baby_girl.json' },
+  ]},
+];
+
+const grid = document.getElementById('grid');
+
+ANIMS.forEach(section => {
+  const title = document.createElement('div');
+  title.className = 'section-title';
+  title.textContent = section.section;
+  grid.appendChild(title);
+
+  section.files.forEach(({ name, icon, file, loop }) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="icon">${icon}</div>
+      <h3>${name}</h3>
+      <div class="anim-box" id="anim-${file.replace('.json','')}"></div>
+      <div class="info">${file} · ${loop === false ? '单次播放' : '循环'}</div>
+    `;
+    grid.appendChild(card);
+
+    // Load Lottie
+    const container = card.querySelector('.anim-box');
+    fetch(`/native-android/app/src/main/res/raw/${file}`)
+      .then(r => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .then(data => {
+        lottie.loadAnimation({
+          container,
+          renderer: 'svg',
+          loop: loop !== false,
+          autoplay: true,
+          animationData: data,
+        });
+      })
+      .catch(err => {
+        // Try from src/assets/lottie
+        fetch(`/src/assets/lottie/${file}`)
+          .then(r => r.json())
+          .then(data => {
+            lottie.loadAnimation({
+              container,
+              renderer: 'svg',
+              loop: loop !== false,
+              autoplay: true,
+              animationData: data,
+            });
+          })
+          .catch(e => {
+            container.innerHTML = `<span style="color:red;font-size:12px">加载失败:<br>${e.message}</span>`;
+          });
+      });
+  });
+});
+</script>
+</body>
+</html>

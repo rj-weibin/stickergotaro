@@ -7,6 +7,7 @@ import Taro from '@tarojs/taro'
 import dayjs from 'dayjs'
 import { vibrate } from '../../utils/platform'
 import { MascotLottie } from '../../components/MascotLottie'
+import { useImageLightbox } from '../../components/lottie/ImageLightbox'
 import smoothymonData from '../../assets/lottie/smoothymon_typing.json'
 
 const View = TaroView as any
@@ -15,14 +16,14 @@ const Image = TaroImage as any
 const Textarea = TaroTextarea as any
 const Button = TaroButton as any
 
-const CATEGORIES: { key: TimelineCategory; label: string; emoji: string; color: string; bg: string }[] = [
-  { key: 'growth',      label: '成长进步', emoji: '🌱', color: 'text-emerald-600', bg: 'bg-emerald-50 border-emerald-200' },
-  { key: 'emotion',     label: '情绪转化', emoji: '🌈', color: 'text-purple-600',  bg: 'bg-purple-50 border-purple-200' },
-  { key: 'family',      label: '家庭温暖', emoji: '🏡', color: 'text-pink-600',    bg: 'bg-pink-50 border-pink-200' },
-  { key: 'travel',      label: '探索出行', emoji: '✈️',  color: 'text-sky-600',    bg: 'bg-sky-50 border-sky-200' },
-  { key: 'achievement', label: '特别达成', emoji: '🏅', color: 'text-amber-600',   bg: 'bg-amber-50 border-amber-200' },
-  { key: 'moment',      label: '美好瞬间', emoji: '💫', color: 'text-rose-600',    bg: 'bg-rose-50 border-rose-200' },
-  { key: 'wish',        label: '心愿实现', emoji: '🌠', color: 'text-indigo-600',  bg: 'bg-indigo-50 border-indigo-200' },
+const CATEGORIES: { key: TimelineCategory; label: string; emoji: string; color: string; bg: string; dot: string }[] = [
+  { key: 'growth',      label: '成长进步', emoji: '🌱', color: 'text-emerald-600', bg: 'bg-emerald-50 border-emerald-200', dot: 'bg-emerald-400' },
+  { key: 'emotion',     label: '情绪转化', emoji: '🌈', color: 'text-purple-600',  bg: 'bg-purple-50 border-purple-200',  dot: 'bg-purple-400' },
+  { key: 'family',      label: '家庭温暖', emoji: '🏡', color: 'text-pink-600',    bg: 'bg-pink-50 border-pink-200',     dot: 'bg-pink-400' },
+  { key: 'travel',      label: '探索出行', emoji: '✈️',  color: 'text-sky-600',    bg: 'bg-sky-50 border-sky-200',       dot: 'bg-sky-400' },
+  { key: 'achievement', label: '特别达成', emoji: '🏅', color: 'text-amber-600',   bg: 'bg-amber-50 border-amber-200',   dot: 'bg-amber-400' },
+  { key: 'moment',      label: '美好瞬间', emoji: '💫', color: 'text-rose-600',    bg: 'bg-rose-50 border-rose-200',     dot: 'bg-rose-400' },
+  { key: 'wish',        label: '心愿实现', emoji: '🌠', color: 'text-indigo-600',  bg: 'bg-indigo-50 border-indigo-200', dot: 'bg-indigo-400' },
 ]
 
 const SUGGESTED_TAGS = ['分享', '帮助', '勇敢', '坚持', '阅读', '运动', '创造', '旅行', '家人', '第一次']
@@ -55,6 +56,9 @@ export default function Records() {
   // Keep a ref so the edit file handler can see the latest detailPost without stale closure
   const detailPostRef = useRef<TimelinePost | null>(null)
   useEffect(() => { detailPostRef.current = detailPost }, [detailPost])
+
+  // Image lightbox
+  const { open: openLightbox, LightboxOverlay } = useImageLightbox()
 
   const resetDraft = useCallback(() => {
     setDraftPhoto(null)
@@ -216,12 +220,12 @@ export default function Records() {
   }, [timelinePosts, activeFilter])
 
   return (
-    <View className="min-h-screen bg-gradient-to-b from-fuchsia-50 to-purple-50 font-sans pb-32">
+    <View className="min-h-screen bg-gradient-to-b from-fuchsia-50 to-pink-50 font-sans pb-32">
       {/* Header */}
       <View className="sticky top-0 z-20 bg-fuchsia-50/90 backdrop-blur-sm px-5 pt-5 pb-3 border-b border-fuchsia-100">
         <View className="flex items-center justify-between mb-3">
           <Text className="text-xl font-black text-slate-800">📖 成长记录</Text>
-          <View className="bg-indigo-500 text-white px-4 py-1.5 rounded-full text-sm font-bold shadow-md shadow-indigo-200 active:scale-95 transition-all"
+          <View className="bg-fuchsia-500 text-white px-4 py-1.5 rounded-full text-sm font-bold shadow-md shadow-fuchsia-200 active:scale-95 transition-all"
             onClick={() => { resetDraft(); setAddKey(k => k + 1); setShowAdd(true) }}>
             <Text>+ 记录</Text>
           </View>
@@ -240,17 +244,17 @@ export default function Records() {
           >
             <Text>全部 {timelinePosts.length}</Text>
           </View>
-          {CATEGORIES.map(cat => (
-            <View
-              key={cat.key}
-              onClick={() => setActiveFilter(cat.key)}
-              className={classNames(
-                'px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition-all',
-                activeFilter === cat.key
-                  ? 'bg-indigo-500 text-white border-indigo-500 shadow-sm'
-                  : 'bg-white text-slate-500 border-slate-200'
-              )}
-            >
+            {CATEGORIES.map(cat => (
+              <View
+                key={cat.key}
+                onClick={() => setActiveFilter(cat.key)}
+                className={classNames(
+                  'px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition-all',
+                  activeFilter === cat.key
+                    ? `${cat.bg} ${cat.color} border-current shadow-sm`
+                    : 'bg-white text-slate-500 border-slate-200'
+                )}
+              >
               <Text>{cat.emoji} {cat.label}</Text>
             </View>
           ))}
@@ -279,19 +283,19 @@ export default function Records() {
             </View>
 
             <View className="pl-14">
-              {group.items.map(post => {
+              {group.items.map((post, i) => {
                 const cat = catMap[post.category]
                 return (
                   <View
                     key={post.id}
-                    className="mb-4 relative"
+                    className={`mb-4 relative animate-card-enter stagger-${(i % 6) + 1}`}
                     onClick={() => { vibrate('light'); setDetailPost(post) }}
                   >
                     {/* Timeline dot */}
-                    <View className={classNames('absolute left-[-26px] top-4 w-3 h-3 rounded-full border-2 border-white shadow-sm z-10', cat.bg.split(' ')[0].replace('bg-', 'bg-').replace('50', '400'))} />
+                    <View className={classNames('absolute left-[-26px] top-4 w-3 h-3 rounded-full border-2 border-white shadow-sm z-10', cat.dot)} />
 
                     {/* Card */}
-                    <View className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden card-interactive">
+                    <View className="bg-card backdrop-blur-md rounded-2xl shadow-glass border border-white/20 overflow-hidden card-interactive">
                       {/* Photo */}
                       {post.photo && (
                         <Image
@@ -500,23 +504,24 @@ export default function Records() {
             onClick={(e: any) => e.stopPropagation()}
           >
             <View className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4" />
-            {/* Photo area — click to replace */}
+            {/* Photo area — click to expand */}
             <View
-              onClick={(e: any) => { e.stopPropagation(); handlePickEditPhoto() }}
+              onClick={(e: any) => { e.stopPropagation(); if (detailPost.photo) openLightbox(detailPost.photo, e) }}
               className="relative w-full rounded-2xl overflow-hidden mb-4 press-spring"
               style={{ height: '200px' }}
             >
               {detailPost.photo ? (
                 <>
                   <Image src={detailPost.photo} mode="aspectFill" className="w-full" style={{ height: '200px', display: 'block' }} />
-                  <View className="absolute bottom-2 left-0 right-0 flex justify-center">
+                  <View className="absolute bottom-2 left-0 right-0 flex justify-center pointer-events-none">
                     <View className="bg-black/50 px-3 py-1 rounded-full">
-                      <Text className="text-white text-xs font-bold">{editPickingPhoto ? '⏳ 更换中…' : '📷 点击更换照片'}</Text>
+                      <Text className="text-white text-xs font-bold">{editPickingPhoto ? '⏳ 更换中…' : '👆 点击放大'}</Text>
                     </View>
                   </View>
                 </>
               ) : (
-                <View className="w-full h-full bg-gradient-to-br from-slate-100 to-slate-200 rounded-2xl flex flex-col items-center justify-center">
+                <View className="w-full h-full bg-gradient-to-br from-slate-100 to-slate-200 rounded-2xl flex flex-col items-center justify-center"
+                  onClick={(e: any) => { e.stopPropagation(); handlePickEditPhoto() }}>
                   <Text className="text-3xl mb-1">{editPickingPhoto ? '⏳' : '📷'}</Text>
                   <Text className="text-slate-500 text-xs font-bold">{editPickingPhoto ? '正在选择…' : '点击添加照片'}</Text>
                 </View>
@@ -539,6 +544,8 @@ export default function Records() {
           </View>
         </View>
       )}
+
+      {LightboxOverlay}
     </View>
   )
 }

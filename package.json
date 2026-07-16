@@ -36,6 +36,7 @@
     "dayjs": "^1.11.10",
     "framer-motion": "^12.35.0",
     "lottie-miniprogram": "^1.0.12",
+    "lottie-web": "^5.13.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "zustand": "^4.5.0"

@@ -271,7 +271,10 @@ class SyncService @Inject constructor(
             }
 
             val data = jsonRoot.getJSONObject("data")
-            
+
+            // Clean existing family members to prevent duplicates on force-restore
+            familyMemberDao.deleteAll()
+
             // 1. Restore Records
             val recordsJson = data.optJSONArray("records")
             if (recordsJson != null) {
@@ -432,6 +435,11 @@ class SyncService @Inject constructor(
                 ))
             } else {
                 userPrefsStore.updateLastSyncTimestamp(System.currentTimeMillis())
+            }
+
+            // Safety: if family members ended up empty after restore, re-seed defaults
+            if (familyMemberDao.getCount() == 0) {
+                familyMemberDao.upsertAll(com.stickergo.app.data.DefaultData.defaultFamilyMembers)
             }
 
             SyncResult(true, "拉取云端记录并同步照片成功", (recordsJson?.length() ?: 0) + (wishesJson?.length() ?: 0))

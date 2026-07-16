@@ -3,6 +3,8 @@ package com.stickergo.app.ui.shop
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -45,27 +47,11 @@ fun ShopScreen(viewModel: ShopViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
     var showAddWish by remember { mutableStateOf(false) }
 
-    Scaffold(
-        floatingActionButton = {
-            if (state.tab == 0) { // Only show FAB in Wishes tab
-                FloatingActionButton(
-                    onClick = { showAddWish = true },
-                    containerColor = BrandPrimary,
-                    contentColor = Color.White,
-                    shape = CircleShape
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = "添加心愿")
-                }
-            }
-        },
-        containerColor = Color.Transparent
-    ) { innerPadding ->
+    Box(modifier = Modifier.fillMaxSize().background(PageBackground)) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(PageBackground)
                 .statusBarsPadding()
-                .padding(innerPadding)
                 .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
             // Tab row with rounded style
@@ -143,7 +129,16 @@ fun ShopScreen(viewModel: ShopViewModel = hiltViewModel()) {
             }
         )
     }
-    } // Closes Scaffold content block
+    // FAB
+    if (state.tab == 0) {
+        FloatingActionButton(
+            onClick = { showAddWish = true },
+            containerColor = BrandPrimary, contentColor = Color.White,
+            shape = CircleShape,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 80.dp)
+        ) { Icon(Icons.Default.Add, contentDescription = "添加心愿") }
+    }
+    } // Closes Box
 
     // Reward animation overlay
     if (state.showRewardAnim) {
@@ -276,13 +271,21 @@ private fun WishCard(
         )
     }
 
+    val imageHeight by animateDpAsState(
+        targetValue = if (isExpanded && wish.photoPath != null) 320.dp else 160.dp,
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = 300f),
+        label = "wishImageHeight"
+    )
+
     Card(
         modifier = Modifier.fillMaxWidth().clickable { isExpanded = !isExpanded },
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Column {
+        Column(modifier = Modifier.animateContentSize(
+            animationSpec = spring(dampingRatio = 0.6f, stiffness = 280f)
+        )) {
             // Photo if exists
             wish.photoPath?.let { path ->
                 AsyncImage(
@@ -290,9 +293,9 @@ private fun WishCard(
                     contentDescription = null,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .then(if (isExpanded) Modifier else Modifier.height(160.dp))
+                        .height(imageHeight)
                         .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)),
-                    contentScale = if (isExpanded) ContentScale.FillWidth else ContentScale.Crop
+                    contentScale = ContentScale.FillWidth
                 )
             }
             Row(

@@ -27,12 +27,24 @@ data class BadgeUiItem(
     val progress: Float
 )
 
+data class BadgePage(
+    val title: String,
+    val emoji: String,
+    val badges: List<BadgeUiItem>,
+    val unlockedCount: Int,
+    val totalCount: Int
+)
+
 data class BadgeUiState(
     val badges: List<BadgeUiItem> = emptyList(),
+    val pages: List<BadgePage> = emptyList(),
     val selectedBadge: BadgeUiItem? = null,
     val recommendedTasks: List<RecommendedTask> = emptyList(),
     val familyMembers: List<com.stickergo.app.data.model.FamilyMemberEntity> = emptyList(),
-    val addedTaskMessage: String? = null
+    val addedTaskMessage: String? = null,
+    val totalUnlocked: Int = 0,
+    val totalBadges: Int = 0,
+    val newlyUnlockedIds: Set<String> = emptySet()
 )
 
 @HiltViewModel
@@ -47,6 +59,10 @@ class BadgeViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(BadgeUiState())
     val uiState: StateFlow<BadgeUiState> = _uiState.asStateFlow()
+
+    // Track which badges are newly unlocked this session
+    private var previousUnlockedIds: Set<String> = emptySet()
+    private var initialized = false
 
     init {
         // Load persisted presets on startup
@@ -90,7 +106,45 @@ class BadgeViewModel @Inject constructor(
                         progress = badgeEngine.getProgress(def.id, prefs, count)
                     )
                 }
-                _uiState.update { it.copy(badges = items) }
+
+                // Detect newly unlocked badges (only on first load)
+                val currentUnlocked = prefs.unlockedBadges.toSet()
+                val newlyUnlocked = if (!initialized) {
+                    currentUnlocked - previousUnlockedIds
+                } else {
+                    currentUnlocked - previousUnlockedIds
+                }
+                previousUnlockedIds = currentUnlocked
+
+                // Build pages
+                val pageOrder = listOf("传说之页" to "⚡", "勇气之页" to "🛡️", "智慧之页" to "📚", "见证之页" to "📜")
+                val pages = pageOrder.mapNotNull { (title, emoji) ->
+                    val pageBadges = items.filter { it.definition.page == title }
+                    if (pageBadges.isEmpty()) null else BadgePage(
+                        title = title, emoji = emoji,
+                        badges = pageBadges,
+                        unlockedCount = pageBadges.count { it.unlocked },
+                        totalCount = pageBadges.size
+                    )
+                }
+
+                // Remove newly unlocked IDs after a delay
+                _uiState.update {
+                    it.copy(
+                        badges = items,
+                        pages = pages,
+                        totalUnlocked = items.count { it.unlocked },
+                        totalBadges = items.size,
+                        newlyUnlockedIds = if (!initialized) newlyUnlocked else emptySet()
+                    )
+                }
+
+                // Clear newly unlocked after first render
+                if (!initialized) {
+                    initialized = true
+                    kotlinx.coroutines.delay(3500)
+                    _uiState.update { it.copy(newlyUnlockedIds = emptySet()) }
+                }
             }
         }
         viewModelScope.launch {

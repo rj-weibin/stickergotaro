@@ -8,6 +8,7 @@ import RewardAnimation from '../../components/RewardAnimation'
 import { MathGate } from '../../components/ui/math-gate.component'
 import { vibrate } from '../../utils/platform'
 import { backStack } from '../../utils/backStack'
+import { useImageLightbox } from '../../components/lottie/ImageLightbox'
 
 const View = TaroView as any
 const Text = TaroText as any
@@ -42,6 +43,9 @@ export default function Shop() {
 
   // --- wish detail ---
   const [detailWish, setDetailWish] = useState<WishItem | null>(null)
+
+  // Image lightbox
+  const { open: openLightbox, LightboxOverlay } = useImageLightbox()
 
   // Direct file-input handler — bypasses Taro.chooseImage which loses its listener
   // when the Android gallery intent suspends the WebView
@@ -151,11 +155,11 @@ export default function Shop() {
   const redeemedWishes = wishItems.filter(w => w.status === 'redeemed')
 
   return (
-    <View className="min-h-screen bg-gradient-to-b from-indigo-50 to-purple-50 font-sans pb-32">
+    <View className="min-h-screen bg-gradient-to-b from-amber-50 to-orange-50 font-sans pb-32">
       <RewardAnimation />
 
       {/* Balance bar */}
-      <View className="sticky top-0 z-20 px-4 pt-4 pb-3 bg-indigo-50/90 backdrop-blur-sm">
+      <View className="sticky top-0 z-20 px-4 pt-4 pb-3 bg-amber-50/90 backdrop-blur-sm">
         <View className="flex gap-2">
           <View className="flex-1 bg-gradient-to-r from-indigo-400 to-purple-500 rounded-2xl px-4 py-3 flex items-center justify-between shadow-md shadow-indigo-200 text-white">
             <Text className="text-xs font-bold">🧲 磁贴</Text>
@@ -175,13 +179,13 @@ export default function Shop() {
           <View
             onClick={() => { vibrate('light'); setActiveTab(0) }}
             className={classNames('flex-1 rounded-xl py-2.5 text-center text-sm font-bold transition-all active:scale-95',
-              activeTab === 0 ? 'bg-gradient-to-r from-indigo-500 to-purple-500 text-white shadow-md shadow-indigo-200' : 'text-slate-500')}>
+              activeTab === 0 ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-md shadow-amber-200' : 'text-slate-500')}>
             <Text>⭐ 心愿卡</Text>
           </View>
           <View
             onClick={() => { vibrate('light'); setActiveTab(1) }}
             className={classNames('flex-1 rounded-xl py-2.5 text-center text-sm font-bold transition-all active:scale-95',
-              activeTab === 1 ? 'bg-gradient-to-r from-indigo-500 to-purple-500 text-white shadow-md shadow-indigo-200' : 'text-slate-500')}>
+              activeTab === 1 ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-md shadow-amber-200' : 'text-slate-500')}>
             <Text>🎁 奖励商店</Text>
           </View>
         </View>
@@ -198,13 +202,13 @@ export default function Shop() {
               </View>
             ) : (
               <View className="grid grid-cols-2 gap-3 mb-5">
-                {activeWishes.map(wish => {
+                {activeWishes.map((wish, i) => {
                   const balance = wish.currencyType === 'magnet' ? user.magnets : (user.starTokens || 0)
                   const canAfford = balance >= wish.costAmount
                   const pct = Math.min(100, Math.round((balance / wish.costAmount) * 100))
                   return (
                     <View key={wish.id} onClick={() => { vibrate('light'); setDetailWish(wish) }}
-                      className="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden card-interactive animate-card-enter">
+                      className={`bg-card backdrop-blur-md rounded-3xl shadow-glass border border-white/20 overflow-hidden card-interactive animate-card-enter stagger-${(i % 6) + 1}`}>
                       {wish.photo ? (
                         <Image src={wish.photo} mode="aspectFill" className="w-full" style={{ height: '120px', display: 'block' }} />
                       ) : (
@@ -264,10 +268,17 @@ export default function Shop() {
           <>
             {/* ---- 即时奖励 ---- */}
             <View className="grid grid-cols-2 gap-3">
-              {rewards.map(reward => {
+              {rewards.length === 0 ? (
+                <View onClick={() => { vibrate('light'); Taro.switchTab({ url: '/pages/profile/index' }) }}
+                  className="col-span-2 w-full bg-white border-2 border-dashed border-amber-200 rounded-3xl flex flex-col items-center justify-center py-8 press-spring">
+                  <Text className="text-5xl mb-3">🎁</Text>
+                  <Text className="text-slate-500 text-sm font-bold">还没有奖励</Text>
+                  <Text className="text-slate-400 text-xs mt-1">去家长中心上新奖励吧</Text>
+                </View>
+              ) : rewards.map((reward, i) => {
                 const canAfford = user.magnets >= reward.cost
                 return (
-                  <View key={reward.id} className="bg-white p-4 rounded-3xl shadow-sm border border-slate-100 flex flex-col items-center text-center relative overflow-hidden">
+                  <View key={reward.id} className={`bg-card backdrop-blur-md p-4 rounded-3xl shadow-glass border border-white/20 flex flex-col items-center text-center relative overflow-hidden animate-card-enter stagger-${(i % 6) + 1}`}>
                     <View className="absolute top-3 right-3 px-2 py-0.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-600 border border-blue-100">{reward.cost} 🧲</View>
                     <View className="absolute bottom-0 left-0 right-0 h-1 bg-slate-100">
                       <View className="h-full bg-gradient-to-r from-blue-400 to-indigo-500" style={{ width: `${Math.min(100, (user.magnets / reward.cost) * 100)}%` }} />
@@ -303,7 +314,7 @@ export default function Shop() {
       {activeTab === 0 && (
         <View
           onClick={() => { vibrate('light'); openAddWish() }}
-          className="fixed right-5 bottom-24 w-14 h-14 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center shadow-lg shadow-indigo-300 active:scale-90 transition-all z-30">
+          className="fixed right-5 bottom-24 w-14 h-14 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-lg shadow-amber-300 active:scale-90 transition-all z-30">
           <Text className="text-white text-3xl font-light" style={{ lineHeight: '32px' }}>+</Text>
         </View>
       )}
@@ -455,7 +466,15 @@ export default function Shop() {
           <View className="absolute inset-0 bg-slate-900/50" />
           <View className="relative bg-white w-full rounded-t-3xl pt-6 px-6 animate-slide-up" style={{ paddingBottom: '80px' }} onClick={(e: any) => e.stopPropagation()}>
             <View className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4" />
-            {detailWish.photo && <Image src={detailWish.photo} mode="aspectFill" className="w-full rounded-2xl mb-4 shadow-sm" style={{ height: '180px' }} />}
+            {detailWish.photo && (
+              <View
+                onClick={(e: any) => { e.stopPropagation(); openLightbox(detailWish.photo!, e) }}
+                className="w-full rounded-2xl mb-4 shadow-sm overflow-hidden active:scale-[0.98] transition-transform duration-200"
+                style={{ height: '180px' }}
+              >
+                <Image src={detailWish.photo} mode="aspectFill" className="w-full" style={{ height: '180px', display: 'block' }} />
+              </View>
+            )}
             <Text className="text-lg font-bold text-slate-800 block mb-1">{detailWish.title}</Text>
             {detailWish.description && <Text className="text-slate-500 text-sm block mb-2">{detailWish.description}</Text>}
             <Text className="text-sm text-indigo-600 font-bold block mb-5">
@@ -495,6 +514,7 @@ export default function Shop() {
       )}
 
       <MathGate isOpen={showMath} onClose={() => { setShowMath(false); setSelectedReward(null); setSelectedWish(null) }} onSuccess={handleMathSuccess} />
+      {LightboxOverlay}
     </View>
   )
 }
